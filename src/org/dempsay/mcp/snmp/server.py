@@ -58,13 +58,24 @@ def run_server(
     if not existing:
         log.warning("no MIB directories found; numeric OIDs still work")
 
-    client = SnmpClient(
-        mib_dirs=existing,
-        timeout=timeout,
-        retries=retries,
-        max_walk_results=max_walk_results,
-    )
-    service = SnmpService(communities=communities, host_map=host_map, client=client)
+    # Lazy client: resolve snmpget/walk on first tool use so a minimal GUI PATH
+    # does not kill the MCP handshake (OpenCode/Claude often omit Homebrew paths).
+    service_holder: dict[str, SnmpService] = {}
+
+    def get_service() -> SnmpService:
+        if "svc" not in service_holder:
+            client = SnmpClient(
+                mib_dirs=existing,
+                timeout=timeout,
+                retries=retries,
+                max_walk_results=max_walk_results,
+            )
+            service_holder["svc"] = SnmpService(
+                communities=communities,
+                host_map=host_map,
+                client=client,
+            )
+        return service_holder["svc"]
 
     mcp = FastMCP("snmp-mcp", instructions=INSTRUCTIONS)
 
@@ -75,7 +86,7 @@ def run_server(
         port: int = 161,
     ) -> list[dict[str, Any]]:
         """SNMPv2c GET. hosts and oids may be a single string or a list."""
-        return service.snmp_get(hosts=hosts, oids=oids, port=port)
+        return get_service().snmp_get(hosts=hosts, oids=oids, port=port)
 
     @mcp.tool()
     def snmp_walk(
@@ -85,7 +96,7 @@ def run_server(
         max_results: int | None = None,
     ) -> list[dict[str, Any]]:
         """SNMPv2c WALK under oid. Results capped; see truncated flag."""
-        return service.snmp_walk(hosts=hosts, oid=oid, port=port, max_results=max_results)
+        return get_service().snmp_walk(hosts=hosts, oid=oid, port=port, max_results=max_results)
 
     @mcp.resource("snmp://help/common-oids")
     def common_oids() -> str:

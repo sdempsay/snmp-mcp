@@ -4,13 +4,15 @@
     "snmp": {
       "type": "local",
       "enabled": true,
+      "timeout": 15000,
       "command": [
-        "snmp-mcp",
+        "/Users/YOU/.local/bin/snmp-mcp",
         "--communities",
-        "/Users/YOU/.config/snmp-mcp/communities.yaml",
-        "--hosts",
-        "/Users/YOU/.config/snmp-mcp/hosts.yaml"
-      ]
+        "/Users/YOU/.config/snmp-mcp/communities.yaml"
+      ],
+      "environment": {
+        "PATH": "/opt/homebrew/bin:/usr/local/bin:/usr/bin:/bin:/usr/sbin:/sbin"
+      }
     }
   }
 }

@@ -248,6 +248,14 @@ Restart OpenCode (or start a new session). List / debug MCP with OpenCode’s MC
 
 Prompt example: *“Using snmp tools, what is sysDescr and uptime for tibit?”*
 
+**If OpenCode shows `MCP error -32000: Connection closed`:**
+
+1. In a terminal, `snmp-mcp --communities ~/.config/snmp-mcp/communities.yaml` should **hang with no output** (that means the server is healthy — Ctrl+C to stop).
+2. Use **absolute paths** in `command` (OpenCode often has a minimal `PATH`).
+3. Set `environment.PATH` to include Homebrew if net-snmp lives there (`/opt/homebrew/bin`).
+4. Raise `timeout` (ms) for tool discovery, e.g. `15000`.
+5. Rebuild/reinstall after upgrades (`pipx install --force …whl`).
+
 ---
 
 ## CLI flags / env
