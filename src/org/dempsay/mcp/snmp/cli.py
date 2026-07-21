@@ -98,7 +98,12 @@ def main(argv: list[str] | None = None) -> None:
             if part.strip():
                 mib_dirs.append(Path(part).expanduser())
 
-    hosts_path = Path(args.hosts).expanduser() if args.hosts is not None else None
+    hosts_path: Path | None = None
+    if args.hosts is not None:
+        hosts_path = Path(args.hosts).expanduser()
+        if not hosts_path.is_file():
+            print(f"error: hosts file not found: {hosts_path}", file=sys.stderr)
+            sys.exit(2)
 
     # Late import keeps --help fast and avoids circular import during tests.
     from org.dempsay.mcp.snmp.server import run_server
