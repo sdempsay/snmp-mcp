@@ -17,4 +17,5 @@
 | T12 | Live device demo against real snmp target (principal network) | complete |
 | T13 | Easy package install (pipx/uv) + Claude/OpenCode registration docs | complete |
 | T14 | Release version 1.0.0 | complete |
-| T15 | Branch `feature/pysnmp`: try pure-Python SNMP (pysnmp) instead of net-snmp CLI wrap | pending |
+| T15 | Branch `feature/pysnmp`: try pure-Python SNMP (pysnmp) instead of net-snmp CLI wrap | complete |
+| T16 | pysnmp private/custom MIB compile polish (pysmi edge cases) | pending |

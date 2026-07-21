@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "snmp-mcp"
-version = "1.0.0"
+version = "1.1.0.dev0"
 description = "Local stdio MCP server for SNMPv2c get/walk with CIDR community config"
 readme = "README.md"
 requires-python = ">=3.11"
@@ -25,6 +25,8 @@ classifiers = [
 dependencies = [
   "mcp>=1.28.0",
   "PyYAML>=6.0",
+  "pysnmp>=7.1",
+  "pysmi>=1.0",
 ]
 
 [project.optional-dependencies]

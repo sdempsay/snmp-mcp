@@ -4,7 +4,7 @@ from __future__ import annotations
 
 from org.dempsay.mcp.snmp.communities import parse_communities
 from org.dempsay.mcp.snmp.service import SnmpService
-from org.dempsay.mcp.snmp.snmp_client import SnmpHostResult, SnmpVarbind
+from org.dempsay.mcp.snmp.snmp_types import SnmpHostResult, SnmpVarbind
 
 
 class FakeClient:

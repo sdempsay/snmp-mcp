@@ -76,6 +76,12 @@ def build_parser() -> argparse.ArgumentParser:
         default=os.environ.get("SNMP_MCP_LOG_LEVEL", "WARNING"),
         help="stderr log level (default WARNING)",
     )
+    parser.add_argument(
+        "--backend",
+        default=os.environ.get("SNMP_MCP_BACKEND", "pysnmp"),
+        choices=("pysnmp", "netsnmp"),
+        help="SNMP engine: pysnmp (default) or netsnmp CLI (or SNMP_MCP_BACKEND)",
+    )
     return parser
 
 
@@ -121,6 +127,7 @@ def main(argv: list[str] | None = None) -> None:
         retries=args.retries,
         max_walk_results=args.max_walk_results,
         log_level=args.log_level,
+        backend=args.backend,
     )
 
 

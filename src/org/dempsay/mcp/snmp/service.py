@@ -7,7 +7,8 @@ from typing import Any
 
 from org.dempsay.mcp.snmp.communities import CommunityTable
 from org.dempsay.mcp.snmp.hosts import resolve_target
-from org.dempsay.mcp.snmp.snmp_client import SnmpClient, SnmpHostResult
+from org.dempsay.mcp.snmp.snmp_client import SnmpClient
+from org.dempsay.mcp.snmp.snmp_types import SnmpHostResult
 
 
 class SnmpService:

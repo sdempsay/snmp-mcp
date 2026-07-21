@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from org.dempsay.mcp.snmp.snmp_client import _parse_output, _redact_community
+from org.dempsay.mcp.snmp.snmp_client_netsnmp import _parse_output, _redact_community
 
 
 def test_parse_typed_line() -> None:

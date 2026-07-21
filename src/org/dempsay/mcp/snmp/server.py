@@ -12,7 +12,7 @@ from mcp.server.fastmcp import FastMCP
 from org.dempsay.mcp.snmp.communities import load_communities
 from org.dempsay.mcp.snmp.hosts import load_hosts
 from org.dempsay.mcp.snmp.service import SnmpService, bundled_mib_dir
-from org.dempsay.mcp.snmp.snmp_client import SnmpClient
+from org.dempsay.mcp.snmp.snmp_client import create_snmp_client
 
 INSTRUCTIONS = """\
 You are talking to snmp-mcp, a read-only SNMPv2c MCP server.
@@ -51,6 +51,7 @@ def run_server(
     retries: int,
     max_walk_results: int,
     log_level: str,
+    backend: str | None = None,
 ) -> None:
     logging.basicConfig(level=getattr(logging, log_level.upper(), logging.WARNING), stream=sys.stderr)
     log = logging.getLogger("snmp-mcp")
@@ -64,17 +65,17 @@ def run_server(
     if not existing:
         log.warning("no MIB directories found; numeric OIDs still work")
 
-    # Lazy client: resolve snmpget/walk on first tool use so a minimal GUI PATH
-    # does not kill the MCP handshake (OpenCode/Claude often omit Homebrew paths).
+    # Lazy client construction so import/backend errors surface on first tool use.
     service_holder: dict[str, SnmpService] = {}
 
     def get_service() -> SnmpService:
         if "svc" not in service_holder:
-            client = SnmpClient(
+            client = create_snmp_client(
                 mib_dirs=existing,
                 timeout=timeout,
                 retries=retries,
                 max_walk_results=max_walk_results,
+                backend=backend,
             )
             service_holder["svc"] = SnmpService(
                 communities=communities,

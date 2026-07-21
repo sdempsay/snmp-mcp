@@ -11,18 +11,23 @@ Product requirements: [PRD.md](PRD.md).
 | Need | Notes |
 |------|--------|
 | **Python 3.11+** | For install via `pipx` / `uv` / `pip` |
-| **net-snmp CLI** | `snmpget` and `snmpwalk` on `PATH` |
+| **net-snmp CLI** | Optional on `feature/pysnmp`: only needed for `--backend netsnmp` |
 
 ```bash
-# macOS (Homebrew)
+**Default backend (`feature/pysnmp` branch): pure-Python [pysnmp](https://pypi.org/project/pysnmp/).**  
+No net-snmp install required for basic get/walk.
+
+Optional fallback to CLI:
+
+```bash
+# macOS (Homebrew) — only if using --backend netsnmp
 brew install net-snmp
+```
 
-# Debian/Ubuntu
-sudo apt-get install snmp snmp-mibs-downloader   # or snmp package providing snmpget/walk
-
-# Verify
-snmpget -V
-which snmpget snmpwalk
+```bash
+snmp-mcp --backend pysnmp ...    # default
+snmp-mcp --backend netsnmp ...   # requires snmpget/snmpwalk on PATH
+# or: SNMP_MCP_BACKEND=netsnmp
 ```
 
 ---
@@ -333,6 +338,6 @@ pytest
 ## Implementation notes
 
 - **Language:** Python MVP; Kotlin possible later (same contracts). See PRD.  
-- **SNMP engine:** net-snmp CLI with bundled MIBs under the package.  
+- **SNMP engine (feature/pysnmp):** **pysnmp** by default; **net-snmp CLI** via `--backend netsnmp`.  
 - **Package:** import `org.dempsay.mcp.snmp`; console script `snmp-mcp`.  
 - **Secrets:** keep `communities.yaml` out of git; mode `600`.  
