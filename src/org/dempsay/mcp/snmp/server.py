@@ -31,6 +31,12 @@ Common questions:
 - System name → SNMPv2-MIB::sysName.0
 - Interfaces → walk IF-MIB::ifDescr or IF-MIB::ifName
 
+If private MIBs are loaded (e.g. --mib-dir or ~/.config/snmp-mcp/mibs):
+- Pavlov root → PAVLOV-MIB::pavlov (enterprises.29941)
+- Docker → PAVLOV-DOCKER::dockerRunning, runningContainers, stoppedContainers
+- BIRD → PAVLOV-BIRD::birdRunning, runningRoutes, upRoutes, downRoutes
+- Security → PAVLOV-SECURITY::rebootRequired
+
 Community strings are chosen automatically from the server config by CIDR.
 Never invent community strings. Prefer MIB names when available.
 """

@@ -286,7 +286,24 @@ Prompt example: *“Using snmp tools, what is sysDescr and uptime for tibit?”*
 | System name | `SNMPv2-MIB::sysName.0` |
 | Interfaces | walk `IF-MIB::ifDescr` |
 
-Add vendor MIBs: `--mib-dir ~/mibs/vendor` (or `SNMP_MCP_MIB_DIR`).
+### Private / enterprise MIBs
+
+Bundled MIBs cover standard system/IF. For private trees (e.g. Pavlov under
+`enterprises.29941`):
+
+```bash
+# Option 1: personal dir (auto-loaded if present)
+mkdir -p ~/.config/snmp-mcp/mibs
+cp private-mibs/*.txt ~/.config/snmp-mcp/mibs/
+
+# Option 2: explicit flag
+snmp-mcp --communities ... --mib-dir /path/to/private-mibs
+```
+
+See `private-mibs/README.md` for module names and example OIDs
+(`PAVLOV-DOCKER::dockerRunning`, `PAVLOV-BIRD::birdRunning`, …).
+
+net-snmp expects **`.txt`** files whose names match the MIB module.
 
 ---
 

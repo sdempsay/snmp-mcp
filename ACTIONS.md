@@ -16,3 +16,4 @@ Running work log (newest at bottom).
 - Packaging/docs: README install via pipx/uv/pip; Claude Desktop + OpenCode MCP registration; examples/ config snippets.
 - Bumped package version to **1.0.0**.
 - Documented wheel build (`python -m build` → `dist/snmp_mcp-1.0.0-py3-none-any.whl`) for scp + pip/pipx install on another machine.
+- Private Pavlov MIBs under `private-mibs/` (fixed for net-snmp .txt modules); auto-load `~/.config/snmp-mcp/mibs`; `--mib-dir` docs.

@@ -8,7 +8,9 @@
       "command": [
         "/Users/shawn/.local/bin/snmp-mcp",
         "--communities",
-        "/Users/shawn/.config/snmp-mcp/communities.yaml"
+        "/Users/shawn/.config/snmp-mcp/communities.yaml",
+        "--mib-dir",
+        "/Users/shawn/.config/snmp-mcp/mibs"
       ],
       "environment": {
         "PATH": "/opt/homebrew/bin:/usr/local/bin:/usr/bin:/bin:/usr/sbin:/sbin"

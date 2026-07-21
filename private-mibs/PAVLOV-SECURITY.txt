@@ -1,0 +1,28 @@
+PAVLOV-SECURITY DEFINITIONS ::= BEGIN
+
+IMPORTS
+    MODULE-IDENTITY, OBJECT-TYPE, Integer32
+        FROM SNMPv2-SMI
+    pavlov
+        FROM PAVLOV-MIB;
+
+security MODULE-IDENTITY
+    LAST-UPDATED "202111220000Z"
+    ORGANIZATION "Pavlov Media"
+    CONTACT-INFO "sdempsay@pavlovmedia.com"
+    DESCRIPTION
+        "Security / host maintenance monitoring under pavlov."
+    REVISION "202111220000Z"
+    DESCRIPTION
+        "Initial revision. OID branch pavlov.3."
+    ::= { pavlov 3 }
+
+rebootRequired OBJECT-TYPE
+    SYNTAX Integer32
+    MAX-ACCESS read-only
+    STATUS current
+    DESCRIPTION
+        "Reboot required: notrequired(0), required(1)."
+    ::= { security 1 }
+
+END

@@ -1,0 +1,18 @@
+PAVLOV-MIB DEFINITIONS ::= BEGIN
+
+IMPORTS
+    MODULE-IDENTITY, OBJECT-TYPE, enterprises
+        FROM SNMPv2-SMI;
+
+pavlov MODULE-IDENTITY
+    LAST-UPDATED "202111220000Z"
+    ORGANIZATION "Pavlov Media"
+    CONTACT-INFO "sdempsay@pavlovmedia.com"
+    DESCRIPTION
+        "Root module for Pavlov Media monitoring (enterprises.29941)."
+    REVISION "202111220000Z"
+    DESCRIPTION
+        "Initial revision."
+    ::= { enterprises 29941 }
+
+END

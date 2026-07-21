@@ -1,0 +1,93 @@
+PAVLOV-DOCKER DEFINITIONS ::= BEGIN
+
+IMPORTS
+    MODULE-IDENTITY, OBJECT-TYPE, Gauge32, Integer32
+        FROM SNMPv2-SMI
+    DisplayString
+        FROM SNMPv2-TC
+    pavlov
+        FROM PAVLOV-MIB;
+
+docker MODULE-IDENTITY
+    LAST-UPDATED "202111220000Z"
+    ORGANIZATION "Pavlov Media"
+    CONTACT-INFO "sdempsay@pavlovmedia.com"
+    DESCRIPTION
+        "Docker monitoring under pavlov."
+    REVISION "202111220000Z"
+    DESCRIPTION
+        "Initial revision."
+    ::= { pavlov 1 }
+
+dockerRunning OBJECT-TYPE
+    SYNTAX Integer32
+    MAX-ACCESS read-only
+    STATUS current
+    DESCRIPTION
+        "Is docker running: stopped(0), running(1)."
+    ::= { docker 1 }
+
+runningContainers OBJECT-TYPE
+    SYNTAX Gauge32
+    MAX-ACCESS read-only
+    STATUS current
+    DESCRIPTION
+        "Total running docker containers."
+    ::= { docker 2 }
+
+stoppedContainers OBJECT-TYPE
+    SYNTAX Gauge32
+    MAX-ACCESS read-only
+    STATUS current
+    DESCRIPTION
+        "Total stopped docker containers."
+    ::= { docker 3 }
+
+dockerContainerTable OBJECT-TYPE
+    SYNTAX SEQUENCE OF DockerInstanceEntry
+    MAX-ACCESS not-accessible
+    STATUS current
+    DESCRIPTION
+        "Table of containers."
+    ::= { docker 4 }
+
+dockerInstanceEntry OBJECT-TYPE
+    SYNTAX DockerInstanceEntry
+    MAX-ACCESS not-accessible
+    STATUS current
+    DESCRIPTION
+        "One container row."
+    INDEX { containerName }
+    ::= { dockerContainerTable 1 }
+
+DockerInstanceEntry ::= SEQUENCE {
+    containerName    DisplayString,
+    containerImage   DisplayString,
+    containerHealth  Integer32
+}
+
+containerName OBJECT-TYPE
+    SYNTAX DisplayString
+    MAX-ACCESS read-only
+    STATUS current
+    DESCRIPTION
+        "Name of the container."
+    ::= { dockerInstanceEntry 1 }
+
+containerImage OBJECT-TYPE
+    SYNTAX DisplayString
+    MAX-ACCESS read-only
+    STATUS current
+    DESCRIPTION
+        "Image the container is running."
+    ::= { dockerInstanceEntry 2 }
+
+containerHealth OBJECT-TYPE
+    SYNTAX Integer32
+    MAX-ACCESS read-only
+    STATUS current
+    DESCRIPTION
+        "Health: unhealthy(0), healthy(1), undefined(2)."
+    ::= { dockerInstanceEntry 3 }
+
+END

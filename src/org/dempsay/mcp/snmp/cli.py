@@ -98,6 +98,11 @@ def main(argv: list[str] | None = None) -> None:
             if part.strip():
                 mib_dirs.append(Path(part).expanduser())
 
+    # Convenience: personal enterprise MIBs without extra flags.
+    default_user_mibs = Path.home() / ".config" / "snmp-mcp" / "mibs"
+    if default_user_mibs.is_dir() and default_user_mibs not in mib_dirs:
+        mib_dirs.append(default_user_mibs)
+
     hosts_path: Path | None = None
     if args.hosts is not None:
         hosts_path = Path(args.hosts).expanduser()
