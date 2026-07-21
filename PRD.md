@@ -373,7 +373,7 @@ These keep the Kotlin rewrite cheap:
 | `PyYAML` | communities + host map | Read-only config; no need for ruamel unless we later write YAML |
 | stdlib `ipaddress` | CIDR matching | No extra dep |
 | `pytest` | tests | Dev only |
-| SNMP stack | get/walk + MIB names | **Spike chooses:** maintained pysnmp-family package **or** subprocess `snmpget`/`snmpwalk`. Winner recorded in PRD/ACTIONS after spike; still subject to CVE check when pinned. |
+| SNMP stack | get/walk + MIB names | **Chosen: net-snmp CLI** (`snmpget` / `snmpwalk`) via subprocess. MIB names via `-M`/`-m` + bundled MIBs. System dependency (not a PyPI pin). No pysnmp in MVP. |
 
 **Not pre-approved:** extra HTTP stacks, unrelated frameworks, or SNMP libs beyond the spike winner. New deps still require principal approval + CVE check.
 

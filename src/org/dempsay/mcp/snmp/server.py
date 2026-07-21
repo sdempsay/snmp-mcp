@@ -1,0 +1,101 @@
+"""MCP stdio server for snmp-mcp."""
+
+from __future__ import annotations
+
+import logging
+import sys
+from pathlib import Path
+from typing import Any
+
+from mcp.server.fastmcp import FastMCP
+
+from org.dempsay.mcp.snmp.communities import load_communities
+from org.dempsay.mcp.snmp.hosts import load_hosts
+from org.dempsay.mcp.snmp.service import SnmpService, bundled_mib_dir
+from org.dempsay.mcp.snmp.snmp_client import SnmpClient
+
+INSTRUCTIONS = """\
+You are talking to snmp-mcp, a read-only SNMPv2c MCP server.
+
+Tools:
+- snmp_get(hosts, oids, port?): GET one or more OIDs from one host or a list of hosts
+- snmp_walk(hosts, oid, port?, max_results?): WALK under a root OID (capped; truncated=true if cut)
+
+OID forms:
+- Numeric: 1.3.6.1.2.1.1.3.0
+- MIB name: SNMPv2-MIB::sysUpTime.0 , SNMPv2-MIB::sysDescr.0 , IF-MIB::ifDescr
+
+Common questions:
+- Uptime → SNMPv2-MIB::sysUpTime.0 (TimeTicks; hundredths of a second)
+- OS / description → SNMPv2-MIB::sysDescr.0
+- System name → SNMPv2-MIB::sysName.0
+- Interfaces → walk IF-MIB::ifDescr or IF-MIB::ifName
+
+Community strings are chosen automatically from the server config by CIDR.
+Never invent community strings. Prefer MIB names when available.
+"""
+
+
+def run_server(
+    *,
+    communities_path: Path,
+    hosts_path: Path | None,
+    mib_dirs: list[Path],
+    timeout: float,
+    retries: int,
+    max_walk_results: int,
+    log_level: str,
+) -> None:
+    logging.basicConfig(level=getattr(logging, log_level.upper(), logging.WARNING), stream=sys.stderr)
+    log = logging.getLogger("snmp-mcp")
+
+    communities = load_communities(communities_path)
+    host_map = load_hosts(hosts_path)
+
+    all_mib_dirs = [bundled_mib_dir(), *mib_dirs]
+    # Keep only existing dirs so net-snmp does not warn loudly
+    existing = [p for p in all_mib_dirs if p.is_dir()]
+    if not existing:
+        log.warning("no MIB directories found; numeric OIDs still work")
+
+    client = SnmpClient(
+        mib_dirs=existing,
+        timeout=timeout,
+        retries=retries,
+        max_walk_results=max_walk_results,
+    )
+    service = SnmpService(communities=communities, host_map=host_map, client=client)
+
+    mcp = FastMCP("snmp-mcp", instructions=INSTRUCTIONS)
+
+    @mcp.tool()
+    def snmp_get(
+        hosts: str | list[str],
+        oids: str | list[str],
+        port: int = 161,
+    ) -> list[dict[str, Any]]:
+        """SNMPv2c GET. hosts and oids may be a single string or a list."""
+        return service.snmp_get(hosts=hosts, oids=oids, port=port)
+
+    @mcp.tool()
+    def snmp_walk(
+        hosts: str | list[str],
+        oid: str,
+        port: int = 161,
+        max_results: int | None = None,
+    ) -> list[dict[str, Any]]:
+        """SNMPv2c WALK under oid. Results capped; see truncated flag."""
+        return service.snmp_walk(hosts=hosts, oid=oid, port=port, max_results=max_results)
+
+    @mcp.resource("snmp://help/common-oids")
+    def common_oids() -> str:
+        return (
+            "SNMPv2-MIB::sysDescr.0 — system description / OS\n"
+            "SNMPv2-MIB::sysUpTime.0 — uptime (TimeTicks, 1/100 s)\n"
+            "SNMPv2-MIB::sysName.0 — system name\n"
+            "SNMPv2-MIB::sysObjectID.0 — vendor object id\n"
+            "IF-MIB::ifDescr — interface descriptions (walk)\n"
+            "IF-MIB::ifOperStatus — interface operational status (walk)\n"
+        )
+
+    mcp.run(transport="stdio")
