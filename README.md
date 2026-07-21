@@ -4,79 +4,261 @@ Local **stdio MCP server** for **SNMPv2c** read-only queries. Community strings 
 
 Product requirements: [PRD.md](PRD.md).
 
-## Requirements
+---
 
-- Python 3.11+
-- net-snmp CLI tools on `PATH` (`snmpget`, `snmpwalk`) — used for get/walk and MIB name resolution
+## Requirements (every machine)
 
-## Install
+| Need | Notes |
+|------|--------|
+| **Python 3.11+** | For install via `pipx` / `uv` / `pip` |
+| **net-snmp CLI** | `snmpget` and `snmpwalk` on `PATH` |
 
 ```bash
-python3 -m venv .venv
-source .venv/bin/activate
-pip install -e ".[dev]"
+# macOS (Homebrew)
+brew install net-snmp
+
+# Debian/Ubuntu
+sudo apt-get install snmp snmp-mibs-downloader   # or snmp package providing snmpget/walk
+
+# Verify
+snmpget -V
+which snmpget snmpwalk
 ```
 
-## Config
+---
 
-### Communities (required)
+## Install (easy, another machine)
+
+Pick one. Goal: a global `snmp-mcp` command on your `PATH`.
+
+### Option A — `pipx` (recommended)
+
+Isolated app install; best for MCP clients that spawn a binary by name.
+
+```bash
+# From a git clone
+git clone <your-repo-url> snmp-mcp
+cd snmp-mcp
+pipx install .
+
+# Or from a local path without cd
+pipx install /path/to/snmp-mcp
+
+# Or directly from Git (SSH example — adjust to your GitLab/GitHub URL)
+pipx install 'git+ssh://git@gitlab.com/dempsay.org/snmp-mcp.git'
+```
+
+Upgrade later:
+
+```bash
+pipx upgrade snmp-mcp
+# or reinstall from path/git
+pipx install --force .
+```
+
+### Option B — `uv tool` (fast if you use uv)
+
+```bash
+cd /path/to/snmp-mcp
+uv tool install .
+
+# Or
+uv tool install 'git+ssh://git@gitlab.com/dempsay.org/snmp-mcp.git'
+```
+
+### Option C — venv + pip (simple, manual PATH)
+
+```bash
+git clone <your-repo-url> snmp-mcp
+cd snmp-mcp
+python3 -m venv .venv
+source .venv/bin/activate          # Windows: .venv\Scripts\activate
+pip install .
+which snmp-mcp                     # use this full path in MCP configs if not on PATH
+```
+
+### Verify install
+
+```bash
+snmp-mcp --help
+# or full path: ~/.local/bin/snmp-mcp --help   (pipx default on many systems)
+```
+
+---
+
+## Config (once per machine)
+
+```bash
+mkdir -p ~/.config/snmp-mcp
+cp examples/communities.yaml.example ~/.config/snmp-mcp/communities.yaml
+# optional:
+cp examples/hosts.yaml.example ~/.config/snmp-mcp/hosts.yaml
+chmod 600 ~/.config/snmp-mcp/communities.yaml
+```
+
+Edit communities (example):
 
 ```yaml
 # ~/.config/snmp-mcp/communities.yaml
 communities:
-  - network: 192.168.1.0/24
-    community: readonly
-  - network: 10.0.0.0/8
-    community: secret-ro
+  - network: 172.23.7.0/24
+    community: mcp
 ```
 
-Matching uses **longest prefix**; if two rules share the same prefix length, the **first listed** wins. No match → tool error (no default community).
+Matching: **longest CIDR prefix** wins; same length → first listed. No match → tool error (no default community).
 
-### Hosts (optional)
+Optional hosts map:
 
 ```yaml
 # ~/.config/snmp-mcp/hosts.yaml
 hosts:
-  gateway: 192.168.1.1
-  zk1: 10.0.1.10
+  tibit: 172.23.7.1
 ```
 
-## Run (MCP client)
+Smoke-test without an MCP client:
 
 ```bash
-snmp-mcp --communities ~/.config/snmp-mcp/communities.yaml \
-         --hosts ~/.config/snmp-mcp/hosts.yaml
+# Ensure communities file is set; this starts the MCP stdio server (Ctrl+C to stop)
+snmp-mcp --communities ~/.config/snmp-mcp/communities.yaml
 ```
 
-| Flag | Env | Default |
-|------|-----|---------|
-| `--communities` | `SNMP_MCP_COMMUNITIES` | required |
-| `--hosts` | `SNMP_MCP_HOSTS` | none |
-| `--mib-dir` | `SNMP_MCP_MIB_DIR` | bundled + system as applicable |
-| `--timeout` | `SNMP_MCP_TIMEOUT` | `3` |
-| `--retries` | `SNMP_MCP_RETRIES` | `1` |
-| `--max-walk-results` | `SNMP_MCP_MAX_WALK_RESULTS` | `1000` |
+For a direct SNMP check (outside MCP):
 
-### Example Cursor / Claude MCP config
+```bash
+snmpget -v2c -c mcp -t 3 172.23.7.1 SNMPv2-MIB::sysDescr.0
+```
+
+---
+
+## Register with Claude Desktop
+
+1. Install `snmp-mcp` so `snmp-mcp` is on your login PATH (or use the absolute path from `which snmp-mcp` / `pipx list`).
+2. Open Claude Desktop → **Settings → Developer → Edit Config**  
+   (or edit the file directly):
+
+| OS | Config file |
+|----|-------------|
+| macOS | `~/Library/Application Support/Claude/claude_desktop_config.json` |
+| Windows | `%APPDATA%\Claude\claude_desktop_config.json` |
+
+3. Merge the `mcpServers.snmp` block (see also `examples/claude_desktop_config.snippet.json`):
 
 ```json
 {
   "mcpServers": {
     "snmp": {
-      "command": "/path/to/snmp-mcp/.venv/bin/snmp-mcp",
+      "command": "snmp-mcp",
       "args": [
         "--communities",
-        "/Users/you/.config/snmp-mcp/communities.yaml"
+        "/Users/YOU/.config/snmp-mcp/communities.yaml",
+        "--hosts",
+        "/Users/YOU/.config/snmp-mcp/hosts.yaml"
       ]
     }
   }
 }
 ```
 
+If Claude cannot find `snmp-mcp` (common when GUI apps don’t inherit shell PATH), use the **absolute path**:
+
+```bash
+which snmp-mcp
+# e.g. /Users/YOU/.local/bin/snmp-mcp
+```
+
+```json
+{
+  "mcpServers": {
+    "snmp": {
+      "command": "/Users/YOU/.local/bin/snmp-mcp",
+      "args": [
+        "--communities",
+        "/Users/YOU/.config/snmp-mcp/communities.yaml"
+      ]
+    }
+  }
+}
+```
+
+4. **Fully quit and restart Claude Desktop.**
+5. Confirm the `snmp` server appears under Developer / MCP tools. Try: *“Use snmp_get on 172.23.7.1 for SNMPv2-MIB::sysDescr.0”*.
+
+---
+
+## Register with OpenCode
+
+OpenCode reads MCP under the `mcp` key in:
+
+- **Global:** `~/.config/opencode/opencode.json` (or `opencode.jsonc`)
+- **Project:** `opencode.json` in the project root
+
+Add a **local** server (see also `examples/opencode.mcp.snippet.json`):
+
+```json
+{
+  "$schema": "https://opencode.ai/config.json",
+  "mcp": {
+    "snmp": {
+      "type": "local",
+      "enabled": true,
+      "command": [
+        "snmp-mcp",
+        "--communities",
+        "/Users/YOU/.config/snmp-mcp/communities.yaml",
+        "--hosts",
+        "/Users/YOU/.config/snmp-mcp/hosts.yaml"
+      ]
+    }
+  }
+}
+```
+
+Notes:
+
+- `command` is a **JSON array**: binary first, then args (not a single shell string).
+- Prefer absolute path to `snmp-mcp` if OpenCode’s environment is minimal.
+- Optional: pass env instead of flags:
+
+```json
+{
+  "mcp": {
+    "snmp": {
+      "type": "local",
+      "enabled": true,
+      "command": ["snmp-mcp"],
+      "environment": {
+        "SNMP_MCP_COMMUNITIES": "/Users/YOU/.config/snmp-mcp/communities.yaml",
+        "SNMP_MCP_HOSTS": "/Users/YOU/.config/snmp-mcp/hosts.yaml"
+      }
+    }
+  }
+}
+```
+
+Restart OpenCode (or start a new session). List / debug MCP with OpenCode’s MCP commands if available (`opencode mcp list`).
+
+Prompt example: *“Using snmp tools, what is sysDescr and uptime for tibit?”*
+
+---
+
+## CLI flags / env
+
+| Flag | Env | Default |
+|------|-----|---------|
+| `--communities` | `SNMP_MCP_COMMUNITIES` | **required** |
+| `--hosts` | `SNMP_MCP_HOSTS` | none |
+| `--mib-dir` | `SNMP_MCP_MIB_DIR` | bundled MIBs |
+| `--timeout` | `SNMP_MCP_TIMEOUT` | `3` |
+| `--retries` | `SNMP_MCP_RETRIES` | `1` |
+| `--max-walk-results` | `SNMP_MCP_MAX_WALK_RESULTS` | `1000` |
+| `--log-level` | `SNMP_MCP_LOG_LEVEL` | `WARNING` |
+
+---
+
 ## Tools
 
-- **`snmp_get(hosts, oids, port?)`** — one host or list; one OID or list
-- **`snmp_walk(hosts, oid, port?, max_results?)`** — capped walk; `truncated: true` if cut
+- **`snmp_get(hosts, oids, port?)`** — one host or list; one OID or list  
+- **`snmp_walk(hosts, oid, port?, max_results?)`** — capped walk; `truncated: true` if cut  
 
 ### Common OIDs
 
@@ -87,33 +269,36 @@ snmp-mcp --communities ~/.config/snmp-mcp/communities.yaml \
 | System name | `SNMPv2-MIB::sysName.0` |
 | Interfaces | walk `IF-MIB::ifDescr` |
 
-Add vendor MIBs without rebuilding: `--mib-dir ~/mibs/vendor`.
+Add vendor MIBs: `--mib-dir ~/mibs/vendor` (or `SNMP_MCP_MIB_DIR`).
 
-## Tests
+---
+
+## Dev install & tests
 
 ```bash
+python3 -m venv .venv
+source .venv/bin/activate
+pip install -e ".[dev]"
 pytest
 ```
 
-## Demo checklist
+---
 
-1. Point `--communities` at a CIDR covering a lab device (or local snmpd).
-2. `snmp_get` `SNMPv2-MIB::sysDescr.0` on that host.
-3. `snmp_get` `SNMPv2-MIB::sysUpTime.0`.
-4. Small `snmp_walk` under system or IF-MIB.
-5. Multi-host get (one invalid CIDR host should fail independently).
-6. Host outside all CIDRs → clear community error.
+## Troubleshooting
+
+| Symptom | Fix |
+|---------|-----|
+| `net-snmp tools not found` | Install net-snmp; ensure `snmpget`/`snmpwalk` on PATH for the MCP process |
+| Claude/OpenCode: server fails to start | Use **absolute path** to `snmp-mcp`; check communities file path |
+| `no community rule matches` | Host IP not covered by any CIDR in YAML |
+| SNMP timeout | Wrong IP, community, firewall, or device down; test with bare `snmpget` first |
+| Named OIDs fail | Bundled MIBs missing from install — reinstall package; or pass `--mib-dir` |
+
+---
 
 ## Implementation notes
 
-- **Language:** Python MVP; Kotlin possible later (same contracts). See PRD.
-- **SNMP engine:** net-snmp CLI (`snmpget` / `snmpwalk`) with bundled MIBs under `org.dempsay.mcp.snmp.mibs`.
-- **Package:** import `org.dempsay.mcp.snmp`; console script `snmp-mcp`.
-
-## Original goals (principal notes)
-
-1. MCP service wrapping snmpwalk-family tools or a small open-source SNMP reader  
-2. stdio MCP server  
-3. Community keys from a file by CIDR  
-4. Basic walks and queries  
-5. Human questions (“uptime of 192.168.1.1”, “OS of …”) and later inventory/groups  
+- **Language:** Python MVP; Kotlin possible later (same contracts). See PRD.  
+- **SNMP engine:** net-snmp CLI with bundled MIBs under the package.  
+- **Package:** import `org.dempsay.mcp.snmp`; console script `snmp-mcp`.  
+- **Secrets:** keep `communities.yaml` out of git; mode `600`.  

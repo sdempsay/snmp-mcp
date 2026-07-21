@@ -1,0 +1,13 @@
+{
+  "mcpServers": {
+    "snmp": {
+      "command": "snmp-mcp",
+      "args": [
+        "--communities",
+        "/Users/YOU/.config/snmp-mcp/communities.yaml",
+        "--hosts",
+        "/Users/YOU/.config/snmp-mcp/hosts.yaml"
+      ]
+    }
+  }
+}

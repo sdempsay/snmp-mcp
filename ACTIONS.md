@@ -11,3 +11,6 @@ Running work log (newest at bottom).
 - SNMP spike: chose **net-snmp CLI** (`snmpget`/`snmpwalk`) over pysnmp for MIB path reliability and speed to MVP; system dep documented.
 - Implemented communities (longest-prefix), hosts map, service multi-host, FastMCP tools, bundled standard MIBs, unit tests (14 passed).
 - Updated README with install/config/MCP client snippet/demo checklist.
+- Live demo attempt against 172.23.71.1: ICMP and SNMPv2c/v1 get timed out (no response). Route present via en0/10.6.66.1. Service path works for negative CIDR case. Device reachability/ACL/community still open.
+- Corrected target IP to 172.23.7.1 community mcp: full demo green (sysDescr, uptime, multi-host CIDR miss, ifDescr walk truncated=true). Device: RouterOS CCR2004 TibitMikroTik.
+- Packaging/docs: README install via pipx/uv/pip; Claude Desktop + OpenCode MCP registration; examples/ config snippets.
