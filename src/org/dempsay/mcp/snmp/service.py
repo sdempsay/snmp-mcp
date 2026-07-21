@@ -109,6 +109,7 @@ def _result_dict(result: SnmpHostResult) -> dict[str, Any]:
                 "oid": vb.oid,
                 "value": vb.value,
                 **({"type": vb.type_name} if vb.type_name else {}),
+                **({"display": vb.display} if vb.display else {}),
             }
             for vb in result.varbinds
         ]

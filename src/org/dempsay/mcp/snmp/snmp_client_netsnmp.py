@@ -8,7 +8,11 @@ import shutil
 import subprocess
 from pathlib import Path
 
-from org.dempsay.mcp.snmp.snmp_types import SnmpHostResult, SnmpVarbind
+from org.dempsay.mcp.snmp.snmp_types import (
+    SnmpHostResult,
+    SnmpVarbind,
+    enrich_timeticks_varbind,
+)
 
 
 class NetsnmpClient:
@@ -95,7 +99,9 @@ class NetsnmpClient:
             str(self._timeout),
             "-r",
             str(self._retries),
-            "-OQ",
+            # -OQ: compact "OID = value"
+            # -Ot: TimeTicks as raw hundredths of a second (avoids d:h:m:s parse bugs)
+            "-OQt",
         ]
         if self._mib_dirs:
             # net-snmp -M takes a path-separator list; leading + appends to defaults
@@ -164,8 +170,10 @@ class NetsnmpClient:
         )
 
 
+# Type token must start with a letter so TimeTicks like "1:7:32:00" are not
+# misparsed as type="1", value="7:32:00" (drops days).
 _LINE_RE = re.compile(
-    r"^(?P<oid>\S+)\s*=\s*(?:(?P<type>[A-Za-z0-9\-]+):\s*)?(?P<value>.*)$"
+    r"^(?P<oid>\S+)\s*=\s*(?:(?P<type>[A-Za-z][A-Za-z0-9\-]*):\s*)?(?P<value>.*)$"
 )
 
 
@@ -178,13 +186,12 @@ def _parse_output(stdout: str) -> list[SnmpVarbind]:
         match = _LINE_RE.match(line)
         if not match:
             continue
-        results.append(
-            SnmpVarbind(
-                oid=match.group("oid"),
-                type_name=match.group("type"),
-                value=match.group("value").strip(),
-            )
+        vb = SnmpVarbind(
+            oid=match.group("oid"),
+            type_name=match.group("type"),
+            value=match.group("value").strip(),
         )
+        results.append(enrich_timeticks_varbind(vb))
     return results
 
 

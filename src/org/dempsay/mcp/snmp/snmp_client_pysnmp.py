@@ -7,7 +7,12 @@ import re
 from pathlib import Path
 from typing import Any
 
-from org.dempsay.mcp.snmp.snmp_types import SnmpHostResult, SnmpVarbind
+from org.dempsay.mcp.snmp.snmp_types import (
+    SnmpHostResult,
+    SnmpVarbind,
+    enrich_timeticks_varbind,
+    format_timeticks_centiseconds,
+)
 
 _COLON_OID = re.compile(
     r"^(?P<module>[A-Za-z0-9_-]+)::(?P<name>[A-Za-z0-9_-]+)(?P<indexes>(?:\.\d+)*)$"
@@ -264,11 +269,25 @@ def _varbind(vb: Any) -> SnmpVarbind:
     name = _oid_str(vb[0])
     value_obj = vb[1]
     type_name = type(value_obj).__name__
+    # TimeTicks: expose raw hundredths + human display
+    if type_name == "TimeTicks" or "TimeTicks" in type_name:
+        try:
+            cs = int(value_obj)
+            return SnmpVarbind(
+                oid=name,
+                value=str(cs),
+                type_name="TimeTicks",
+                display=format_timeticks_centiseconds(cs),
+            )
+        except (TypeError, ValueError):
+            pass
     if hasattr(value_obj, "prettyPrint"):
         value = value_obj.prettyPrint()
     else:
         value = str(value_obj)
-    return SnmpVarbind(oid=name, value=value, type_name=type_name)
+    return enrich_timeticks_varbind(
+        SnmpVarbind(oid=name, value=value, type_name=type_name)
+    )
 
 
 def _oid_str(obj: Any) -> str:

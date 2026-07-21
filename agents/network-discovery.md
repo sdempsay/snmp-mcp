@@ -55,10 +55,26 @@ Live agents use snmpd **`pass`** scripts. Scalars are often **without** the usua
 - If get returns “No Such Instance”, try the same OID **without** `.0` before declaring failure.
 - If get returns “No Such Object” / timeout on the whole tree, the pass script may not be installed on that host — report as **N/A**, not as “reboot required”.
 
-TimeTicks values are in **hundredths of a second**. When formatting for humans:
+### How snmp-mcp returns uptime (read this)
 
-- seconds = value ÷ 100  
-- or present as days/hours/minutes when the tool returns a string like `7:16:33.96`
+For `hrSystemUptime` / `sysUpTime`, each varbind looks like:
+
+```json
+{
+  "oid": "HOST-RESOURCES-MIB::hrSystemUptime.0",
+  "value": "11354772",
+  "type": "TimeTicks",
+  "display": "1 day(s), 07:32:27"
+}
+```
+
+| Field | Meaning |
+|-------|---------|
+| **`value`** | Integer **hundredths of a second** since event (OS boot for hrSystemUptime) |
+| **`display`** | **Use this in reports** — already human-readable |
+| seconds | `int(value) / 100` if you need to compute yourself |
+
+**Do not** treat `value` as hours:minutes:seconds. Prefer **`display`** for the report column.
 
 ---
 
@@ -130,7 +146,7 @@ Merge inventory + SNMP:
 | Management IP | `ansible_host` |
 | SNMP sysName | `sysName.0` |
 | OS / description | `sysDescr.0` (shorten for tables if long) |
-| Uptime | **`hrSystemUptime.0`** (human-readable) |
+| Uptime | **`hrSystemUptime.0`** → use varbind **`display`**, or format `value`/100 seconds |
 | Reboot required | `29941.3.1` → **No** if `0`, **Yes** if `1`, **N/A** if missing |
 | Status | OK / error message from tool |
 
