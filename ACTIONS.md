@@ -14,3 +14,4 @@ Running work log (newest at bottom).
 - Live demo attempt against 172.23.71.1: ICMP and SNMPv2c/v1 get timed out (no response). Route present via en0/10.6.66.1. Service path works for negative CIDR case. Device reachability/ACL/community still open.
 - Corrected target IP to 172.23.7.1 community mcp: full demo green (sysDescr, uptime, multi-host CIDR miss, ifDescr walk truncated=true). Device: RouterOS CCR2004 TibitMikroTik.
 - Packaging/docs: README install via pipx/uv/pip; Claude Desktop + OpenCode MCP registration; examples/ config snippets.
+- Bumped package version to **1.0.0**.

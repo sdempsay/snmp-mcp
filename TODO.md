@@ -16,3 +16,4 @@
 | T11 | Commit working MVP scaffold | complete |
 | T12 | Live device demo against real snmp target (principal network) | complete |
 | T13 | Easy package install (pipx/uv) + Claude/OpenCode registration docs | complete |
+| T14 | Release version 1.0.0 | complete |
