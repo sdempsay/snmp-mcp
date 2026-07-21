@@ -35,9 +35,25 @@ Community strings are resolved **by the MCP server** from its CIDR config. Never
 | **What does SNMP think the name is?** | `SNMPv2-MIB::sysName.0` | Often matches hostname |
 | **How long has the machine been up?** | **`HOST-RESOURCES-MIB::hrSystemUptime.0`** | **OS boot uptime** (TimeTicks; ÷ 100 → seconds) |
 | How long has **snmpd** been running? | `SNMPv2-MIB::sysUpTime.0` | Resets when snmpd restarts — **not** “box uptime” |
+| **Does the host need a reboot?** | **`PAVLOV-SECURITY::rebootRequired`** or **`1.3.6.1.4.1.29941.3.1`** | Pavlov private MIB (requires snmp-mcp `--mib-dir` / user mibs). **Do not append `.0`** |
 
 **Default for “uptime” in reports = `hrSystemUptime.0` only.**  
 Do **not** use `DISMAN-EVENT-MIB::sysUpTimeInstance` or `sysUpTime.0` as machine uptime unless the user explicitly asks for agent/snmpd uptime.
+
+### Pavlov private OIDs (enterprises.29941)
+
+Live agents use snmpd **`pass`** scripts. Scalars are often **without** the usual `.0` suffix.
+
+| Fact | OID (prefer these) | Values |
+|------|--------------------|--------|
+| **Reboot required** | `1.3.6.1.4.1.29941.3.1` or `PAVLOV-SECURITY::rebootRequired` | `0` = no, `1` = yes |
+| Docker running (if deployed) | `1.3.6.1.4.1.29941.1.1` | `0` = stopped, `1` = running |
+| Running containers | `1.3.6.1.4.1.29941.1.2` | Gauge |
+
+- Prefer **numeric** OIDs if named MIBs are not loaded on the snmp-mcp process.
+- Prefer **`snmp_get`**, not walk, for these leaves (walk of `29941` is often empty).
+- If get returns “No Such Instance”, try the same OID **without** `.0` before declaring failure.
+- If get returns “No Such Object” / timeout on the whole tree, the pass script may not be installed on that host — report as **N/A**, not as “reboot required”.
 
 TimeTicks values are in **hundredths of a second**. When formatting for humans:
 
@@ -81,7 +97,8 @@ snmp_get(
   oids=[
     "SNMPv2-MIB::sysDescr.0",
     "SNMPv2-MIB::sysName.0",
-    "HOST-RESOURCES-MIB::hrSystemUptime.0"
+    "HOST-RESOURCES-MIB::hrSystemUptime.0",
+    "1.3.6.1.4.1.29941.3.1"              # rebootRequired (no .0)
   ]
 )
 ```
@@ -114,6 +131,7 @@ Merge inventory + SNMP:
 | SNMP sysName | `sysName.0` |
 | OS / description | `sysDescr.0` (shorten for tables if long) |
 | Uptime | **`hrSystemUptime.0`** (human-readable) |
+| Reboot required | `29941.3.1` → **No** if `0`, **Yes** if `1`, **N/A** if missing |
 | Status | OK / error message from tool |
 
 Never fill uptime or OS from memory or “typical Ubuntu” guesses.
@@ -124,11 +142,12 @@ Never fill uptime or OS from memory or “typical Ubuntu” guesses.
 
 | User ask | Inventory | SNMP |
 |----------|-----------|------|
-| **Host health summary** | Group or host list | **get** sysDescr, sysName, **hrSystemUptime** |
+| **Host health summary** | Group or host list | **get** sysDescr, sysName, **hrSystemUptime**, **`1.3.6.1.4.1.29941.3.1`** |
 | **Uptime by group** | Group membership | **get** **hrSystemUptime** only (plus sysName if useful) |
+| **Reboot required report** | Group or host list | **get** `1.3.6.1.4.1.29941.3.1` (+ sysName); table of Yes/No/N/A |
 | **OS distribution** | All hosts in scope | **get** sysDescr; parse distro/kernel from string |
 | **Interface inventory** | Host or group | **walk** `IF-MIB::ifDescr` (per host or multi-host) |
-| **Pavlov docker/bird** (if MIBs loaded) | Host list | **get** `PAVLOV-DOCKER::…` / `PAVLOV-BIRD::…` as needed |
+| **Pavlov docker** | Host list | **get** `1.3.6.1.4.1.29941.1.1`, `…1.2` (no `.0`) |
 
 ---
 
@@ -154,10 +173,13 @@ snmp_get(
   oids=[
     "SNMPv2-MIB::sysDescr.0",
     "SNMPv2-MIB::sysName.0",
-    "HOST-RESOURCES-MIB::hrSystemUptime.0"
+    "HOST-RESOURCES-MIB::hrSystemUptime.0",
+    "1.3.6.1.4.1.29941.3.1"
   ]
 )
 ```
+
+Map reboot leaf: `0` → No, `1` → Yes.
 
 ## Example: group health (batch)
 
@@ -168,8 +190,18 @@ snmp_get(
   oids=[
     "SNMPv2-MIB::sysDescr.0",
     "SNMPv2-MIB::sysName.0",
-    "HOST-RESOURCES-MIB::hrSystemUptime.0"
+    "HOST-RESOURCES-MIB::hrSystemUptime.0",
+    "1.3.6.1.4.1.29941.3.1"
   ]
+)
+```
+
+## Example: reboot-required only (fleet)
+
+```text
+snmp_get(
+  hosts=["172.31.1.101", "172.31.1.102"],
+  oids=["SNMPv2-MIB::sysName.0", "1.3.6.1.4.1.29941.3.1"]
 )
 ```
 

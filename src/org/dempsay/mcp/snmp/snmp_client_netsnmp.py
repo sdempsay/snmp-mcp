@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import os
 import re
 import shutil
 import subprocess
@@ -97,7 +98,8 @@ class NetsnmpClient:
             "-OQ",
         ]
         if self._mib_dirs:
-            dirs = "+".join(str(p) for p in self._mib_dirs)
+            # net-snmp -M takes a path-separator list; leading + appends to defaults
+            dirs = os.pathsep.join(str(p) for p in self._mib_dirs)
             cmd.extend(["-M", f"+{dirs}"])
             cmd.extend(["-m", "ALL"])
         cmd.append(target)

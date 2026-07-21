@@ -32,13 +32,15 @@ Common questions:
 - Interfaces → walk IF-MIB::ifDescr or IF-MIB::ifName
 
 If private MIBs are loaded (e.g. --mib-dir or ~/.config/snmp-mcp/mibs):
-- Pavlov root → PAVLOV-MIB::pavlov (enterprises.29941)
-- Docker → PAVLOV-DOCKER::dockerRunning, runningContainers, stoppedContainers
-- BIRD → PAVLOV-BIRD::birdRunning, runningRoutes, upRoutes, downRoutes
-- Security → PAVLOV-SECURITY::rebootRequired
+- Pavlov root → enterprises.29941
+- Reboot required → 1.3.6.1.4.1.29941.3.1 or PAVLOV-SECURITY::rebootRequired (0=no, 1=yes)
+- Docker running → 1.3.6.1.4.1.29941.1.1 (pass scripts: usually NO .0 suffix)
+- Prefer numeric Pavlov OIDs if names fail; do not append .0 for pass-based leaves
+
+OS uptime for humans → HOST-RESOURCES-MIB::hrSystemUptime.0 (not sysUpTime.0).
 
 Community strings are chosen automatically from the server config by CIDR.
-Never invent community strings. Prefer MIB names when available.
+Never invent community strings. Prefer MIB names when available for standard MIBs.
 """
 
 

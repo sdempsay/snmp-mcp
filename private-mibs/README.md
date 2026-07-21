@@ -38,6 +38,18 @@ in the `command` array.
 
 ## Note on OID layout
 
-Docker = `pavlov.1`, BIRD = `pavlov.2`, security = `pavlov.3`. If a live agent
-still publishes BIRD under `pavlov.1`, use numeric OIDs until the agent and MIBs
-agree—do not assume names without checking `snmptranslate` / a walk.
+Docker = `pavlov.1`, BIRD = `pavlov.2`, security = `pavlov.3`.
+
+### Pass-script scalars: **no `.0` instance**
+
+On hosts using snmpd `pass` (e.g. `DockerStats`, `OSStats`), values are often
+registered as **bare leaves**, not standard scalar instances:
+
+| Object | Works | Does **not** work (No Such Instance) |
+|--------|--------|--------------------------------------|
+| reboot required | `1.3.6.1.4.1.29941.3.1` or `PAVLOV-SECURITY::rebootRequired` | `…3.1.0` / `::rebootRequired.0` |
+| docker running | `1.3.6.1.4.1.29941.1.1` | `…1.1.0` |
+
+**rebootRequired** values: `0` = not required, `1` = reboot required.
+
+Walks of `29941` / `29941.3` may return nothing useful; prefer **snmp_get** on the leaf OIDs above.
