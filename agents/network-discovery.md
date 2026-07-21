@@ -57,24 +57,40 @@ Live agents use snmpd **`pass`** scripts. Scalars are often **without** the usua
 
 ### How snmp-mcp returns uptime (read this)
 
-For `hrSystemUptime` / `sysUpTime`, each varbind looks like:
+**Required for correct reports.** A past snmp-mcp bug and naive parsing both produce “wrong” uptimes even when SNMP is fine.
+
+For `hrSystemUptime` / `sysUpTime`, each varbind should look like (**fixed snmp-mcp**):
 
 ```json
 {
   "oid": "HOST-RESOURCES-MIB::hrSystemUptime.0",
-  "value": "11354772",
+  "value": "1260498586",
   "type": "TimeTicks",
-  "display": "1 day(s), 07:32:27"
+  "display": "145 day(s), 21:23:05"
 }
 ```
 
-| Field | Meaning |
-|-------|---------|
-| **`value`** | Integer **hundredths of a second** since event (OS boot for hrSystemUptime) |
-| **`display`** | **Use this in reports** — already human-readable |
-| seconds | `int(value) / 100` if you need to compute yourself |
+| Field | Meaning | Report usage |
+|-------|---------|----------------|
+| **`display`** | Human duration (days + h:m:s) | **Prefer this column** |
+| **`value`** | Integer **hundredths of a second** | Only if computing; seconds = `int(value) / 100` |
+| **`type`** | `TimeTicks` | Confirms tick semantics |
 
-**Do not** treat `value` as hours:minutes:seconds. Prefer **`display`** for the report column.
+#### Rules (do not break these)
+
+1. **Prefer `display`** for any human-facing uptime column.
+2. If `display` is missing, convert **`value` only when it is all digits** (`TimeTicks` centiseconds). Never parse `value` as `H:M:S`.
+3. **Never** treat a colon-separated string as “hours:minutes:seconds” for uptime. Older net-snmp forms are **`days:hours:minutes:seconds`** (e.g. `145:21:23:05` = 145 days, not type 145).
+4. **Ignore / do not use** `type` values that are pure numbers (`"145"`, `"1"`, `"82"`) — that was the broken parser shape; days were mislabeled as type.
+5. Shell `uptime` on the host should roughly match **`hrSystemUptime` `display`** (same ballpark). If the agent shows ~21 hours and the host is up 145 days, the result was misread — re-query with fixed snmp-mcp and use `display`.
+
+#### Broken shapes (do not trust as OS uptime)
+
+```json
+{ "type": "145", "value": "21:21:19" }   // WRONG — 145 days was lost
+{ "type": "1", "value": "7:32:27" }      // WRONG — 1 day was lost
+{ "value": "21:21:19" }                  // ambiguous — not enough without display/raw ticks
+```
 
 ---
 
