@@ -17,3 +17,4 @@ Running work log (newest at bottom).
 - Bumped package version to **1.0.0**.
 - Documented wheel build (`python -m build` → `dist/snmp_mcp-1.0.0-py3-none-any.whl`) for scp + pip/pipx install on another machine.
 - Private Pavlov MIBs under `private-mibs/` (fixed for net-snmp .txt modules); auto-load `~/.config/snmp-mcp/mibs`; `--mib-dir` docs.
+- Created branch **`feature/pysnmp`** off master (`6be5ee2`) to experiment with pysnmp instead of wrapping `snmpget`/`snmpwalk`.
