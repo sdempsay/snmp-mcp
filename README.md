@@ -29,61 +29,70 @@ which snmpget snmpwalk
 
 ## Install (easy, another machine)
 
-Pick one. Goal: a global `snmp-mcp` command on your `PATH`.
+Goal: a global `snmp-mcp` command on your `PATH`.
 
-### Option A — `pipx` (recommended)
+### Option A — build a wheel, scp one file, pip install (what you want)
 
-Isolated app install; best for MCP clients that spawn a binary by name.
-
-```bash
-# From a git clone
-git clone <your-repo-url> snmp-mcp
-cd snmp-mcp
-pipx install .
-
-# Or from a local path without cd
-pipx install /path/to/snmp-mcp
-
-# Or directly from Git (SSH example — adjust to your GitLab/GitHub URL)
-pipx install 'git+ssh://git@gitlab.com/dempsay.org/snmp-mcp.git'
-```
-
-Upgrade later:
-
-```bash
-pipx upgrade snmp-mcp
-# or reinstall from path/git
-pipx install --force .
-```
-
-### Option B — `uv tool` (fast if you use uv)
+On the **build** machine (this repo):
 
 ```bash
 cd /path/to/snmp-mcp
-uv tool install .
-
-# Or
-uv tool install 'git+ssh://git@gitlab.com/dempsay.org/snmp-mcp.git'
+python3 -m pip install build
+python3 -m build
+# produces:
+#   dist/snmp_mcp-1.0.0-py3-none-any.whl   ← copy this
+#   dist/snmp_mcp-1.0.0.tar.gz             ← source archive (optional)
 ```
 
-### Option C — venv + pip (simple, manual PATH)
+Copy the wheel to the other Mac:
+
+```bash
+scp dist/snmp_mcp-1.0.0-py3-none-any.whl othermac:~/Downloads/
+```
+
+On the **other** Mac:
+
+```bash
+# prereqs: Python 3.11+, net-snmp (brew install net-snmp)
+pipx install ~/Downloads/snmp_mcp-1.0.0-py3-none-any.whl
+# or without pipx:
+python3 -m pip install --user ~/Downloads/snmp_mcp-1.0.0-py3-none-any.whl
+
+which snmp-mcp
+snmp-mcp --help
+```
+
+Notes:
+
+- The `.whl` is the single installable artifact (pure Python, works on any Mac/Linux with Python 3.11+).
+- `pip`/`pipx` still downloads dependencies (`mcp`, `PyYAML`) from PyPI unless you vendor those wheels too.
+- Upgrade later: build a new wheel, scp, `pipx install --force ~/Downloads/snmp_mcp-….whl`.
+
+### Option B — `pipx` / `uv` from a git clone or path
 
 ```bash
 git clone <your-repo-url> snmp-mcp
 cd snmp-mcp
-python3 -m venv .venv
-source .venv/bin/activate          # Windows: .venv\Scripts\activate
+pipx install .
+# or: uv tool install .
+# or: pipx install 'git+ssh://git@gitlab.com/…/snmp-mcp.git'
+```
+
+### Option C — venv + pip from source tree
+
+```bash
+cd snmp-mcp
+python3 -m venv .venv && source .venv/bin/activate
 pip install .
-which snmp-mcp                     # use this full path in MCP configs if not on PATH
+which snmp-mcp
 ```
 
 ### Verify install
 
 ```bash
 snmp-mcp --help
-# or full path: ~/.local/bin/snmp-mcp --help   (pipx default on many systems)
+# or: ~/.local/bin/snmp-mcp --help   (common pipx location)
 ```
-
 ---
 
 ## Config (once per machine)
