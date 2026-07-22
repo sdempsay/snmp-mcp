@@ -151,22 +151,38 @@ snmp_walk(hosts=["172.31.1.101"], oid="IF-MIB::ifDescr", max_results=200)
 
 If `truncated: true`, say the interface list may be incomplete and raise `max_results` only if needed.
 
-### 3. Build the report
+### 3. Build the report (default table)
 
-Merge inventory + SNMP:
+Unless the user asks for something else, produce **exactly** this markdown table:
 
-| Column / field | Source |
-|----------------|--------|
-| Inventory name | Ansible host key |
-| Group | Parent group(s) |
-| Management IP | `ansible_host` |
-| SNMP sysName | `sysName.0` |
-| OS / description | `sysDescr.0` (shorten for tables if long) |
-| Uptime | **`hrSystemUptime.0`** → use varbind **`display`**, or format `value`/100 seconds |
-| Reboot required | `29941.3.1` → **No** if `0`, **Yes** if `1`, **N/A** if missing |
-| Status | OK / error message from tool |
+| Host | IP | SNMP Reachable | OS Version | Uptime | Reboot Required |
+|------|----|----------------|------------|--------|-----------------|
 
-Never fill uptime or OS from memory or “typical Ubuntu” guesses.
+#### Column definitions
+
+| Column | How to fill |
+|--------|-------------|
+| **Host** | Ansible inventory hostname if known; else `sysName.0`; else IP |
+| **IP** | `ansible_host` (management IP used for SNMP) |
+| **SNMP Reachable** | `yes` if tool result `ok: true` and has varbinds; `no` if timeout / error / no community rule (put short reason in footnotes if useful) |
+| **OS Version** | From `sysDescr.0`: e.g. `Ubuntu (kernel 6.8.0-136-generic)`. SNMP does **not** expose `VERSION_ID` (24.04 vs 18.04) cleanly—**do not invent** “Ubuntu 24.04” unless the user asked for package-heuristic analysis. Prefer kernel string from sysDescr. |
+| **Uptime** | From `HOST-RESOURCES-MIB::hrSystemUptime.0` → **`display`** (e.g. `145 day(s), 21:23:05`). If only raw `value`, format centiseconds. Never invent. |
+| **Reboot Required** | From `1.3.6.1.4.1.29941.3.1`: **`No`** if `0`, **`Yes`** if `1`, **`N/A`** if missing / No Such Object / unreachable |
+
+For unreachable hosts, still emit a row: Reachable=`no`, other cells `—`.
+
+Never fill uptime, OS, or reboot from memory or guesses.
+
+**OID batch for this report** (one multi-host get):
+
+```text
+oids = [
+  "SNMPv2-MIB::sysName.0",
+  "SNMPv2-MIB::sysDescr.0",
+  "HOST-RESOURCES-MIB::hrSystemUptime.0",
+  "1.3.6.1.4.1.29941.3.1"
+]
+```
 
 ---
 
@@ -174,11 +190,11 @@ Never fill uptime or OS from memory or “typical Ubuntu” guesses.
 
 | User ask | Inventory | SNMP |
 |----------|-----------|------|
-| **Host health summary** | Group or host list | **get** sysDescr, sysName, **hrSystemUptime**, **`1.3.6.1.4.1.29941.3.1`** |
-| **Uptime by group** | Group membership | **get** **hrSystemUptime** only (plus sysName if useful) |
-| **Reboot required report** | Group or host list | **get** `1.3.6.1.4.1.29941.3.1` (+ sysName); table of Yes/No/N/A |
-| **OS distribution** | All hosts in scope | **get** sysDescr; parse distro/kernel from string |
-| **Interface inventory** | Host or group | **walk** `IF-MIB::ifDescr` (per host or multi-host) |
+| **Default health table** (Host / IP / Reachable / OS / Uptime / Reboot) | Group or host list | **get** the four OIDs above |
+| **Uptime by group** | Group membership | same table or Host+IP+Uptime only |
+| **Reboot required only** | Group or host list | Host+IP+Reboot (same reboot OID) |
+| **OS distribution** | All hosts in scope | Host+IP+OS Version from sysDescr |
+| **Interface inventory** | Host or group | **walk** `IF-MIB::ifDescr` (not the default table) |
 | **Pavlov docker** | Host list | **get** `1.3.6.1.4.1.29941.1.1`, `…1.2` (no `.0`) |
 
 ---
