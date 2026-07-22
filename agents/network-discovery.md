@@ -59,7 +59,7 @@ Communities come from snmp-mcp CIDR config. Never pass or guess them.
 | OS pretty name | `1.3.6.1.4.1.29941.3.3` | `PRETTY_NAME` (e.g. `Ubuntu 24.04.1 LTS`) |
 | **OS uptime** | **`HOST-RESOURCES-MIB::hrSystemUptime.0`** | Health only — not inventory |
 | snmpd uptime | `SNMPv2-MIB::sysUpTime.0` | Health only if asked; **not** machine uptime |
-| Reboot required | **`1.3.6.1.4.1.29941.3.1`** (no `.0`) | Health; Pavlov pass leaf |
+| Reboot required | **`1.3.6.1.4.1.29941.3.1`** (no `.0`) | Health; Pavlov OSStats |
 | Load 1 / 5 / 15 min | `UCD-SNMP-MIB::laLoad.1` `.2` `.3` | Health; Linux snmpd; **N/A** on many network devices |
 | Mem total / avail real | `UCD-SNMP-MIB::memTotalReal.0` / `memAvailReal.0` | Health; values often `… kB` |
 | Mem free (UCD) | `UCD-SNMP-MIB::memTotalFree.0` | Health; interpret as free-ish metric from agent |
