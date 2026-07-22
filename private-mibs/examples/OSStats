@@ -1,6 +1,9 @@
 #!/bin/bash
 # snmpd pass helper for Pavlov OS / security scalars under enterprises.29941.3
 #
+# Install (example):
+#   install -m 755 OSStats /opt/pavlov/snmp/bin/OSStats
+#
 # snmpd.conf:
 #   pass .1.3.6.1.4.1.29941.3 /opt/pavlov/snmp/bin/OSStats
 #
@@ -9,44 +12,35 @@
 #   .2  osVersionId      string   VERSION_ID from /etc/os-release (e.g. 24.04)
 #   .3  osPrettyName     string   PRETTY_NAME from /etc/os-release
 #   .4  osId             string   ID from /etc/os-release (e.g. ubuntu)
+#
+# Test:
+#   OSStats -g .1.3.6.1.4.1.29941.3.1
+#   OSStats -g .1.3.6.1.4.1.29941.3.2
+#   snmpget -v2c -c COMMUNITY HOST 1.3.6.1.4.1.29941.3.2
 
 SECURITY_ROOT=".1.3.6.1.4.1.29941.3"
 
 SNMP_MODE="$1"
 SNMP_OID="$2"
 
-# GETNEXT: offer a tiny fixed chain so walks under .3 can find leaves
+# GETNEXT: walk a fixed leaf chain under .3
 if [ "$SNMP_MODE" = "-n" ]; then
     case "$SNMP_OID" in
         "${SECURITY_ROOT}"|"${SECURITY_ROOT}.0")
-            echo "${SECURITY_ROOT}.1"
-            echo "integer"
-            if [ -f /var/run/reboot-required ]; then echo 1; else echo 0; fi
-            exit 0
+            SNMP_MODE="-g"
+            SNMP_OID="${SECURITY_ROOT}.1"
             ;;
         "${SECURITY_ROOT}.1")
-            echo "${SECURITY_ROOT}.2"
-            echo "string"
-            # shellcheck disable=SC1091
-            . /etc/os-release 2>/dev/null || true
-            echo "${VERSION_ID:-}"
-            exit 0
+            SNMP_MODE="-g"
+            SNMP_OID="${SECURITY_ROOT}.2"
             ;;
         "${SECURITY_ROOT}.2")
-            echo "${SECURITY_ROOT}.3"
-            echo "string"
-            # shellcheck disable=SC1091
-            . /etc/os-release 2>/dev/null || true
-            echo "${PRETTY_NAME:-}"
-            exit 0
+            SNMP_MODE="-g"
+            SNMP_OID="${SECURITY_ROOT}.3"
             ;;
         "${SECURITY_ROOT}.3")
-            echo "${SECURITY_ROOT}.4"
-            echo "string"
-            # shellcheck disable=SC1091
-            . /etc/os-release 2>/dev/null || true
-            echo "${ID:-}"
-            exit 0
+            SNMP_MODE="-g"
+            SNMP_OID="${SECURITY_ROOT}.4"
             ;;
         *)
             exit 0
@@ -59,8 +53,8 @@ if [ "$SNMP_MODE" != "-g" ]; then
     exit 0
 fi
 
-# shellcheck disable=SC1091
 if [ -r /etc/os-release ]; then
+    # shellcheck disable=SC1091
     . /etc/os-release
 fi
 
