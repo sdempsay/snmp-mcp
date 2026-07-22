@@ -3,18 +3,24 @@ PAVLOV-SECURITY DEFINITIONS ::= BEGIN
 IMPORTS
     MODULE-IDENTITY, OBJECT-TYPE, Integer32
         FROM SNMPv2-SMI
+    DisplayString
+        FROM SNMPv2-TC
     pavlov
         FROM PAVLOV-MIB;
 
 security MODULE-IDENTITY
-    LAST-UPDATED "202111220000Z"
+    LAST-UPDATED "202607220000Z"
     ORGANIZATION "Pavlov Media"
     CONTACT-INFO "sdempsay@pavlovmedia.com"
     DESCRIPTION
-        "Security / host maintenance monitoring under pavlov."
+        "OS / security scalars under pavlov (reboot + os-release).
+         Deployed via snmpd pass to OSStats. Leaves have no .0 instance."
+    REVISION "202607220000Z"
+    DESCRIPTION
+        "Add osVersionId, osPrettyName, osId from /etc/os-release."
     REVISION "202111220000Z"
     DESCRIPTION
-        "Initial revision. OID branch pavlov.3."
+        "Initial revision with rebootRequired."
     ::= { pavlov 3 }
 
 rebootRequired OBJECT-TYPE
@@ -22,7 +28,36 @@ rebootRequired OBJECT-TYPE
     MAX-ACCESS read-only
     STATUS current
     DESCRIPTION
-        "Reboot required: notrequired(0), required(1)."
+        "Reboot required: notrequired(0), required(1).
+         Backed by presence of /var/run/reboot-required.
+         Instance: enterprises.29941.3.1 (no .0)."
     ::= { security 1 }
+
+osVersionId OBJECT-TYPE
+    SYNTAX DisplayString
+    MAX-ACCESS read-only
+    STATUS current
+    DESCRIPTION
+        "VERSION_ID from /etc/os-release (e.g. 24.04, 18.04).
+         Instance: enterprises.29941.3.2 (no .0)."
+    ::= { security 2 }
+
+osPrettyName OBJECT-TYPE
+    SYNTAX DisplayString
+    MAX-ACCESS read-only
+    STATUS current
+    DESCRIPTION
+        "PRETTY_NAME from /etc/os-release (e.g. Ubuntu 24.04.1 LTS).
+         Instance: enterprises.29941.3.3 (no .0)."
+    ::= { security 3 }
+
+osId OBJECT-TYPE
+    SYNTAX DisplayString
+    MAX-ACCESS read-only
+    STATUS current
+    DESCRIPTION
+        "ID from /etc/os-release (e.g. ubuntu).
+         Instance: enterprises.29941.3.4 (no .0)."
+    ::= { security 4 }
 
 END

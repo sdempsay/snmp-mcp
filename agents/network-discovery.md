@@ -54,7 +54,9 @@ Communities come from snmp-mcp CIDR config. Never pass or guess them.
 | Question | OID | Notes |
 |----------|-----|--------|
 | SNMP name | `SNMPv2-MIB::sysName.0` | Identity |
-| OS / kernel string | `SNMPv2-MIB::sysDescr.0` | **Not** Ubuntu VERSION_ID (no clean 24.04 field) |
+| OS / kernel string | `SNMPv2-MIB::sysDescr.0` | Fallback identity only |
+| **Ubuntu/OS version id** | **`1.3.6.1.4.1.29941.3.2`** | `VERSION_ID` via OSStats (e.g. `24.04`) — **preferred for inventory** |
+| OS pretty name | `1.3.6.1.4.1.29941.3.3` | `PRETTY_NAME` (e.g. `Ubuntu 24.04.1 LTS`) |
 | **OS uptime** | **`HOST-RESOURCES-MIB::hrSystemUptime.0`** | Health only — not inventory |
 | snmpd uptime | `SNMPv2-MIB::sysUpTime.0` | Health only if asked; **not** machine uptime |
 | Reboot required | **`1.3.6.1.4.1.29941.3.1`** (no `.0`) | Health; Pavlov pass leaf |
@@ -67,6 +69,9 @@ Communities come from snmp-mcp CIDR config. Never pass or guess them.
 | Fact | OID | Values |
 |------|-----|--------|
 | Reboot required | `1.3.6.1.4.1.29941.3.1` | `0`=No, `1`=Yes; missing → **N/A** |
+| **OS VERSION_ID** | **`1.3.6.1.4.1.29941.3.2`** | e.g. `24.04`, `18.04` — inventory |
+| OS PRETTY_NAME | `1.3.6.1.4.1.29941.3.3` | e.g. `Ubuntu 24.04.1 LTS` |
+| OS ID | `1.3.6.1.4.1.29941.3.4` | e.g. `ubuntu` |
 | Docker running | `1.3.6.1.4.1.29941.1.1` | Optional extra health column if asked |
 
 ### Uptime TimeTicks (health only)
@@ -113,7 +118,7 @@ Prefer varbind **`display`** (e.g. `145 day(s), 21:23:05`).
 | **IP** | `ansible_host` |
 | **Group** | Inventory parent group(s) |
 | **SNMP Reachable** | `yes` / `no` from snmp-mcp result |
-| **OS Version** | `sysDescr.0` → e.g. `Ubuntu (kernel 6.8.0-136-generic)` — **do not invent** 24.04/18.04 |
+| **OS Version** | Prefer **`1.3.6.1.4.1.29941.3.2`** (`VERSION_ID`). If useful, append pretty: `24.04 (Ubuntu 24.04.1 LTS)` from `.3.3`. If both missing → fallback `sysDescr.0` kernel string only — **do not invent** 24.04 from packages |
 
 Unreachable: Reachable=`no`, OS Version=`—`.
 
@@ -122,11 +127,11 @@ Unreachable: Reachable=`no`, OS Version=`—`.
 ```text
 oids = [
   "SNMPv2-MIB::sysName.0",
-  "SNMPv2-MIB::sysDescr.0"
+  "SNMPv2-MIB::sysDescr.0",
+  "1.3.6.1.4.1.29941.3.2",
+  "1.3.6.1.4.1.29941.3.3"
 ]
 ```
-
-Optional: include IP-only reachability via that get (empty error = not reachable).
 
 ### Phrases → `snmp-inventory`
 - “snmp-inventory”, “SNMP inventory report”
@@ -220,7 +225,12 @@ Note: load/memory need **UCD-SNMP** (typical Linux snmpd). Network gear (e.g. Mi
 ```text
 snmp_get(
   hosts=["172.31.1.101", "172.31.1.7"],
-  oids=["SNMPv2-MIB::sysName.0", "SNMPv2-MIB::sysDescr.0"]
+  oids=[
+    "SNMPv2-MIB::sysName.0",
+    "SNMPv2-MIB::sysDescr.0",
+    "1.3.6.1.4.1.29941.3.2",
+    "1.3.6.1.4.1.29941.3.3"
+  ]
 )
 ```
 

@@ -10,7 +10,7 @@ directory (or a copy under `~/.config/snmp-mcp/mibs`) with `--mib-dir`.
 | `PAVLOV-MIB.txt` | PAVLOV-MIB | `enterprises.29941` | `PAVLOV-MIB::pavlov` |
 | `PAVLOV-DOCKER.txt` | PAVLOV-DOCKER | `…29941.1` | `PAVLOV-DOCKER::dockerRunning`, `runningContainers`, … |
 | `PAVLOV-BIRD.txt` | PAVLOV-BIRD | `…29941.2` | `PAVLOV-BIRD::birdRunning`, `runningRoutes`, … |
-| `PAVLOV-SECURITY.txt` | PAVLOV-SECURITY | `…29941.3` | `PAVLOV-SECURITY::rebootRequired` |
+| `PAVLOV-SECURITY.txt` | PAVLOV-SECURITY | `…29941.3` | `rebootRequired`, `osVersionId`, `osPrettyName`, `osId` |
 
 net-snmp expects **module name ≈ file basename** and prefers `.txt`. Keep the
 `.txt` files; the older `.mib` copies (if present) were inconsistent module headers.
@@ -47,9 +47,13 @@ registered as **bare leaves**, not standard scalar instances:
 
 | Object | Works | Does **not** work (No Such Instance) |
 |--------|--------|--------------------------------------|
-| reboot required | `1.3.6.1.4.1.29941.3.1` or `PAVLOV-SECURITY::rebootRequired` | `…3.1.0` / `::rebootRequired.0` |
+| reboot required | `1.3.6.1.4.1.29941.3.1` | `…3.1.0` |
+| **osVersionId** | **`1.3.6.1.4.1.29941.3.2`** | `…3.2.0` |
+| **osPrettyName** | **`1.3.6.1.4.1.29941.3.3`** | `…3.3.0` |
+| **osId** | **`1.3.6.1.4.1.29941.3.4`** | `…3.4.0` |
 | docker running | `1.3.6.1.4.1.29941.1.1` | `…1.1.0` |
 
-**rebootRequired** values: `0` = not required, `1` = reboot required.
+**rebootRequired** values: `0` = not required, `1` = reboot required.  
+**osVersionId** / **osPrettyName**: from `/etc/os-release` via `OSStats` pass script (see `examples/OSStats`).
 
-Walks of `29941` / `29941.3` may return nothing useful; prefer **snmp_get** on the leaf OIDs above.
+Prefer **snmp_get** on leaf OIDs.
