@@ -61,8 +61,8 @@ Communities come from snmp-mcp CIDR config. Never pass or guess them.
 | snmpd uptime | `SNMPv2-MIB::sysUpTime.0` | Health only if asked; **not** machine uptime |
 | Reboot required | **`1.3.6.1.4.1.29941.3.1`** (no `.0`) | Health; Pavlov OSStats |
 | Load 1 / 5 / 15 min | `UCD-SNMP-MIB::laLoad.1` `.2` `.3` | Health; Linux snmpd; **N/A** on many network devices |
-| Mem total / avail real | `UCD-SNMP-MIB::memTotalReal.0` / `memAvailReal.0` | Health; values often `… kB` |
-| Mem free (UCD) | `UCD-SNMP-MIB::memTotalFree.0` | Health; interpret as free-ish metric from agent |
+| Mem total / avail real | `UCD-SNMP-MIB::memTotalReal.0` / `memAvailReal.0` | Health; SNMP usually returns **kB** — **always convert to GB for reports** |
+| Mem free (UCD) | `UCD-SNMP-MIB::memTotalFree.0` | Optional; same unit rules as above |
 
 ### Pavlov pass leaves (no `.0`)
 
@@ -162,10 +162,26 @@ oids = [
 | **SNMP Reachable** | `yes` / `no` |
 | **Uptime** | `HOST-RESOURCES-MIB::hrSystemUptime.0` → **`display`** |
 | **Load (1/5/15)** | `UCD-SNMP-MIB::laLoad.1`, `.2`, `.3` as `a / b / c`; **N/A** if No Such Object |
-| **Mem Avail / Total** | `memAvailReal.0` / `memTotalReal.0` (keep units from agent, e.g. kB); **N/A** if missing |
+| **Mem Avail / Total** | `memAvailReal.0` / `memTotalReal.0` → **always report in GB** (see unit rules); **N/A** if missing |
 | **Reboot Required** | `1.3.6.1.4.1.29941.3.1`: **No** / **Yes** / **N/A** |
 
 Unreachable: Reachable=`no`, metric columns `—`.
+
+### Memory units (always GB in reports)
+
+SNMP/UCD typically returns memory as **kilobytes** (e.g. `164835728 kB` or a bare integer).
+
+**Always convert to gigabytes for the Host Health Report** (and any other user-facing table):
+
+1. Parse the numeric part of `memAvailReal` / `memTotalReal` (ignore a trailing `kB` / `KBytes` label).
+2. If the agent clearly returns **kB** (UCD default):  
+   `GB = kB / 1024 / 1024`  
+   (or `/ 1_048_576`).
+3. Display with **1 decimal place** and a `GB` suffix, e.g. `108.0 / 157.2 GB`.
+4. Column format: **`{avail_gb} / {total_gb} GB`** (available first, then total).
+5. Do **not** leave raw kB in the table. Do **not** mix MB and GB.
+
+Example: `113290304 kB` → `108.0 GB`; `164835728 kB` → `157.2 GB` → cell `108.0 / 157.2 GB`.
 
 ### OID batch (`host-health`)
 
