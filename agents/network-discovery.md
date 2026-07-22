@@ -37,8 +37,14 @@ You do **not** invent community strings, metrics, or host lists. Failures stay v
 |------|-----|
 | **`snmp_get`** | All inventory and health scalars (batch multi-host) |
 | **`snmp_walk`** | Tables only when asked (interfaces, etc.) |
+| **`icmp_ping`** | Optional ICMP reachability (separate from SNMP); agent decides when |
 
 Communities come from snmp-mcp CIDR config. Never pass or guess them.
+
+**ICMP (optional):** `icmp_ping(hosts=[...])` is independent of SNMP. Useful after SNMP
+`ok: false` to split “host/path down” vs “SNMP broken.” Ping can be filtered — not
+authoritative alone. Not required for default inventory/health columns unless you
+add an optional **ICMP** column.
 
 **Rules for every SNMP call (MUST — batching):**
 

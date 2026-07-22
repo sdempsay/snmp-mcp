@@ -11,11 +11,12 @@ from mcp.server.fastmcp import FastMCP
 
 from org.dempsay.mcp.snmp.communities import load_communities
 from org.dempsay.mcp.snmp.hosts import load_hosts
+from org.dempsay.mcp.snmp.icmp_ping import ping_hosts
 from org.dempsay.mcp.snmp.service import SnmpService, bundled_mib_dir
 from org.dempsay.mcp.snmp.snmp_client import create_snmp_client
 
 INSTRUCTIONS = """\
-You are talking to snmp-mcp, a read-only SNMPv2c MCP server.
+You are talking to snmp-mcp, a read-only SNMPv2c MCP server (plus optional ICMP ping).
 
 BATCHING (important for speed):
 - snmp_get accepts hosts as a string OR a list, and oids as a string OR a list.
@@ -31,9 +32,16 @@ UNREACHABLE HOSTS (important for reports):
 - Inventory and health tables MUST include every host in scope, including failures
   (SNMP Reachable = no, other cells = —). Never filter to ok=true only.
 
+ICMP vs SNMP:
+- icmp_ping is a separate tool. Use it when you want host/path reachability independent of SNMP.
+- Ping OK + SNMP fail often means snmpd/ACL/community issues; both fail often means host/path down.
+- ICMP may be filtered; do not treat ping failure as definitive without SNMP context.
+- Agent decides when to call icmp_ping (optional). Do not replace snmp_get with ping.
+
 Tools:
 - snmp_get(hosts, oids, port?) — multi-host + multi-OID GET (preferred for health/inventory)
 - snmp_walk(hosts, oid, port?, max_results?) — WALK under one root (capped; truncated=true if cut)
+- icmp_ping(hosts, count?, timeout_seconds?) — ICMP echo; multi-host list OK
 
 OID forms:
 - Numeric: 1.3.6.1.2.1.1.3.0
@@ -133,6 +141,29 @@ def run_server(
             max_results: Cap rows per host (default server max; truncated=true if cut).
         """
         return get_service().snmp_walk(hosts=hosts, oid=oid, port=port, max_results=max_results)
+
+    @mcp.tool()
+    def icmp_ping(
+        hosts: str | list[str],
+        count: int = 1,
+        timeout_seconds: float = 2.0,
+    ) -> list[dict[str, Any]]:
+        """ICMP echo (ping) — separate from SNMP; use when the agent wants L3 reachability.
+
+        Args:
+            hosts: One hostname/IP or a list (same host map as SNMP tools).
+            count: Echo requests per host (1–5, default 1).
+            timeout_seconds: Per-probe timeout (default 2).
+
+        Returns one object per host: ok, optional rtt_ms, or error.
+        Optional: call for hosts with snmp_get ok=false to distinguish down vs SNMP-only fail.
+        """
+        return ping_hosts(
+            hosts,
+            host_map,
+            count=count,
+            timeout_seconds=timeout_seconds,
+        )
 
     @mcp.resource("snmp://help/common-oids")
     def common_oids() -> str:
