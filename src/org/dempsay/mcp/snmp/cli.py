@@ -78,9 +78,12 @@ def build_parser() -> argparse.ArgumentParser:
     )
     parser.add_argument(
         "--backend",
-        default=os.environ.get("SNMP_MCP_BACKEND", "pysnmp"),
+        default=None,
         choices=("pysnmp", "netsnmp"),
-        help="SNMP engine: pysnmp (default) or netsnmp CLI (or SNMP_MCP_BACKEND)",
+        help=(
+            "SNMP engine: netsnmp (default when snmpget/walk on PATH) or pysnmp "
+            "(or SNMP_MCP_BACKEND)"
+        ),
     )
     return parser
 

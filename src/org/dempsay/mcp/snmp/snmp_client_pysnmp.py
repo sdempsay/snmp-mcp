@@ -19,6 +19,27 @@ _COLON_OID = re.compile(
 )
 
 
+def _run_coro(coro: Any) -> Any:
+    """Run an async coroutine from sync code, including under a running event loop.
+
+    FastMCP tools often execute while an asyncio loop is already running.
+    ``asyncio.run()`` fails in that case; run the work on a fresh loop in a
+    worker thread instead.
+    """
+    try:
+        asyncio.get_running_loop()
+    except RuntimeError:
+        return asyncio.run(coro)
+
+    import concurrent.futures
+
+    def _in_thread() -> Any:
+        return asyncio.run(coro)
+
+    with concurrent.futures.ThreadPoolExecutor(max_workers=1) as pool:
+        return pool.submit(_in_thread).result()
+
+
 class PysnmpClient:
     """Async pysnmp backend with a sync get/walk surface."""
 
@@ -47,7 +68,7 @@ class PysnmpClient:
         if not oids:
             return SnmpHostResult(host=host, address=address, ok=False, error="oids must not be empty")
         try:
-            return asyncio.run(
+            return _run_coro(
                 self._get_async(
                     host=host,
                     address=address,
@@ -76,7 +97,7 @@ class PysnmpClient:
     ) -> SnmpHostResult:
         limit = self._max_walk_results if max_results is None else max_results
         try:
-            return asyncio.run(
+            return _run_coro(
                 self._walk_async(
                     host=host,
                     address=address,

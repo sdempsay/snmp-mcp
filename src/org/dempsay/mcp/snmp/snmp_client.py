@@ -1,8 +1,9 @@
-"""SNMP client factory: pysnmp (default) or net-snmp CLI."""
+"""SNMP client factory: netsnmp CLI (default when available) or pysnmp."""
 
 from __future__ import annotations
 
 import os
+import shutil
 from pathlib import Path
 from typing import Protocol
 
@@ -14,6 +15,7 @@ __all__ = [
     "SnmpHostResult",
     "SnmpVarbind",
     "create_snmp_client",
+    "default_backend",
 ]
 
 
@@ -42,6 +44,16 @@ class SnmpClient(Protocol):
     ) -> SnmpHostResult: ...
 
 
+def default_backend() -> str:
+    """Prefer netsnmp CLI when present (faster; no asyncio conflict under FastMCP)."""
+    env = os.environ.get("SNMP_MCP_BACKEND")
+    if env is not None and env.strip() != "":
+        return env.strip().lower()
+    if shutil.which("snmpget") and shutil.which("snmpwalk"):
+        return "netsnmp"
+    return "pysnmp"
+
+
 def create_snmp_client(
     *,
     mib_dirs: list[Path],
@@ -52,10 +64,10 @@ def create_snmp_client(
 ) -> SnmpClient:
     """Create an SNMP client.
 
-    backend: ``pysnmp`` (default on this branch) or ``netsnmp``.
+    backend: ``netsnmp`` (default when snmpget/snmpwalk on PATH) or ``pysnmp``.
     Override with arg or env ``SNMP_MCP_BACKEND``.
     """
-    name = (backend or os.environ.get("SNMP_MCP_BACKEND") or "pysnmp").strip().lower()
+    name = (backend or default_backend()).strip().lower()
     if name in ("pysnmp", "python", "pure"):
         from org.dempsay.mcp.snmp.snmp_client_pysnmp import PysnmpClient
 
