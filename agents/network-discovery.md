@@ -40,12 +40,15 @@ You do **not** invent community strings, metrics, or host lists. Failures stay v
 
 Communities come from snmp-mcp CIDR config. Never pass or guess them.
 
-**Rules for every SNMP call:**
+**Rules for every SNMP call (MUST — batching):**
 
-1. One multi-host `snmp_get` when possible (not N calls).
-2. Use **IPs** from inventory.
-3. Per-host `ok: false` → that row fails; continue others.
-4. `no community rule` → Reachable `no` (config gap), not a fake community.
+1. **One `snmp_get` for the whole report OID list** — put every scalar in the `oids` array together (sysDescr + uptime + load + mem + Pavlov is fine in one call).
+2. **One `snmp_get` for all hosts** in scope — `hosts=["ip1","ip2",…]` with the same OIDs. Do **not** loop one tool call per host or per OID.
+3. If both inventory and health are needed: prefer **one combined multi-host multi-OID get**, then fill **two tables**.
+4. Use **IPs** from inventory.
+5. Per-host `ok: false` → that row fails; continue others.
+6. `no community rule` → Reachable `no` (config gap), not a fake community.
+7. **Never** use `snmp_walk` for scalars that belong in inventory/health OID batches.
 
 ---
 
@@ -231,6 +234,7 @@ Note: load/memory need **UCD-SNMP** (typical Linux snmpd). Network gear (e.g. Mi
 - Using `sysUpTime` as machine uptime.
 - Inventing Ubuntu 24.04 from thin air on inventory OS Version.
 - Walking IF-MIB for either primary report.
+- **N tool calls for N OIDs** or **N hosts** when one multi-host multi-OID `snmp_get` would do.
 
 ---
 

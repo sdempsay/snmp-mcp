@@ -17,30 +17,34 @@ from org.dempsay.mcp.snmp.snmp_client import create_snmp_client
 INSTRUCTIONS = """\
 You are talking to snmp-mcp, a read-only SNMPv2c MCP server.
 
+BATCHING (important for speed):
+- snmp_get accepts hosts as a string OR a list, and oids as a string OR a list.
+- ALWAYS put every scalar OID you need for a host into ONE snmp_get oids list.
+  Different MIBs (SNMPv2, HOST-RESOURCES, UCD, enterprise 29941) in one call is fine —
+  one SNMP GET PDU. Do NOT call snmp_get once per OID.
+- For many hosts with the same OIDs, pass hosts as a list in ONE snmp_get.
+  Do NOT call snmp_get once per host unless hosts need different OID sets.
+- Use snmp_walk only for tables (interfaces, etc.), never for single scalars.
+
 Tools:
-- snmp_get(hosts, oids, port?): GET one or more OIDs from one host or a list of hosts
-- snmp_walk(hosts, oid, port?, max_results?): WALK under a root OID (capped; truncated=true if cut)
+- snmp_get(hosts, oids, port?) — multi-host + multi-OID GET (preferred for health/inventory)
+- snmp_walk(hosts, oid, port?, max_results?) — WALK under one root (capped; truncated=true if cut)
 
 OID forms:
 - Numeric: 1.3.6.1.2.1.1.3.0
-- MIB name: SNMPv2-MIB::sysUpTime.0 , SNMPv2-MIB::sysDescr.0 , IF-MIB::ifDescr
+- MIB name: SNMPv2-MIB::sysDescr.0 , IF-MIB::ifDescr
 
-Common questions:
-- Uptime → SNMPv2-MIB::sysUpTime.0 (TimeTicks; hundredths of a second)
-- OS / description → SNMPv2-MIB::sysDescr.0
+Common scalars:
+- OS/kernel description → SNMPv2-MIB::sysDescr.0
 - System name → SNMPv2-MIB::sysName.0
-- Interfaces → walk IF-MIB::ifDescr or IF-MIB::ifName
+- OS uptime (human) → HOST-RESOURCES-MIB::hrSystemUptime.0 (use display field; not sysUpTime.0)
+- Load 1/5/15 → UCD-SNMP-MIB::laLoad.1 .2 .3
+- Mem avail/total → UCD-SNMP-MIB::memAvailReal.0 / memTotalReal.0
+- Reboot required → 1.3.6.1.4.1.29941.3.1 (no .0)
+- OS VERSION_ID → 1.3.6.1.4.1.29941.3.2 (no .0)
+- OS PRETTY_NAME → 1.3.6.1.4.1.29941.3.3 (no .0)
 
-If private MIBs are loaded (e.g. --mib-dir or ~/.config/snmp-mcp/mibs):
-- Pavlov root → enterprises.29941
-- Reboot required → 1.3.6.1.4.1.29941.3.1 or PAVLOV-SECURITY::rebootRequired (0=no, 1=yes)
-- Docker running → 1.3.6.1.4.1.29941.1.1 (pass scripts: usually NO .0 suffix)
-- Prefer numeric Pavlov OIDs if names fail; do not append .0 for pass-based leaves
-
-OS uptime for humans → HOST-RESOURCES-MIB::hrSystemUptime.0 (not sysUpTime.0).
-
-Community strings are chosen automatically from the server config by CIDR.
-Never invent community strings. Prefer MIB names when available for standard MIBs.
+Community strings are chosen by CIDR config. Never invent communities.
 """
 
 
@@ -94,7 +98,15 @@ def run_server(
         oids: str | list[str],
         port: int = 161,
     ) -> list[dict[str, Any]]:
-        """SNMPv2c GET. hosts and oids may be a single string or a list."""
+        """SNMPv2c GET — batch many OIDs and many hosts in one call.
+
+        Args:
+            hosts: One hostname/IP or a list of them. Prefer a list for fleet queries.
+            oids: One OID or a list. Put ALL needed scalars in one list (any MIBs mixed OK).
+            port: UDP port (default 161).
+
+        Returns per-host results. Do not call once per OID; one multi-OID get is one SNMP PDU.
+        """
         return get_service().snmp_get(hosts=hosts, oids=oids, port=port)
 
     @mcp.tool()
@@ -104,7 +116,14 @@ def run_server(
         port: int = 161,
         max_results: int | None = None,
     ) -> list[dict[str, Any]]:
-        """SNMPv2c WALK under oid. Results capped; see truncated flag."""
+        """SNMPv2c WALK under one root OID (tables only — not for single scalars).
+
+        Args:
+            hosts: One host or a list of hosts.
+            oid: Walk root only (e.g. IF-MIB::ifDescr). For many scalars use snmp_get instead.
+            port: UDP port (default 161).
+            max_results: Cap rows per host (default server max; truncated=true if cut).
+        """
         return get_service().snmp_walk(hosts=hosts, oid=oid, port=port, max_results=max_results)
 
     @mcp.resource("snmp://help/common-oids")
