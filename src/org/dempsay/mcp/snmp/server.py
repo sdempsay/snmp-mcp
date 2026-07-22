@@ -26,6 +26,11 @@ BATCHING (important for speed):
   Do NOT call snmp_get once per host unless hosts need different OID sets.
 - Use snmp_walk only for tables (interfaces, etc.), never for single scalars.
 
+UNREACHABLE HOSTS (important for reports):
+- snmp_get returns one result object per requested host. Failures have ok=false and error.
+- Inventory and health tables MUST include every host in scope, including failures
+  (SNMP Reachable = no, other cells = —). Never filter to ok=true only.
+
 Tools:
 - snmp_get(hosts, oids, port?) — multi-host + multi-OID GET (preferred for health/inventory)
 - snmp_walk(hosts, oid, port?, max_results?) — WALK under one root (capped; truncated=true if cut)
@@ -105,7 +110,10 @@ def run_server(
             oids: One OID or a list. Put ALL needed scalars in one list (any MIBs mixed OK).
             port: UDP port (default 161).
 
-        Returns per-host results. Do not call once per OID; one multi-OID get is one SNMP PDU.
+        Returns a list with **one entry per requested host** (same order as hosts).
+        Failed hosts have ok=false and error set — still include them in reports;
+        do not drop unreachable hosts from inventory/health tables.
+        Do not call once per OID; one multi-OID get is one SNMP PDU.
         """
         return get_service().snmp_get(hosts=hosts, oids=oids, port=port)
 

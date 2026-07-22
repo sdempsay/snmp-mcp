@@ -101,6 +101,68 @@ Prefer varbind **`display`** (e.g. `145 day(s), 21:23:05`).
 
 ---
 
+## Complete host set (MUST — unreachable still listed)
+
+When the user asks for multi-host **inventory and/or health**, the report is a
+**census of the inventory scope**, not “hosts that answered SNMP.”
+
+### Build order
+
+1. **Inventory first** — build the full host list from Ansible (Host, Group, IP).
+2. **SNMP second** — one multi-host `snmp_get` with **every** IP that has
+   `ansible_host` (include hosts you expect to fail).
+3. **Join** — one table row per inventory host, keyed by **IP** (or inventory
+   name if no IP).
+
+### Row rules
+
+| Situation | SNMP Reachable | Other metric / OS columns |
+|-----------|----------------|---------------------------|
+| `ok: true` with useful varbinds | `yes` | Fill from SNMP |
+| `ok: false` (timeout, no response) | `no` | `—` (optionally footnote `error`) |
+| `ok: false` (no community rule) | `no` | `—` (footnote: outside CIDR config) |
+| No `ansible_host` in inventory | `no` | `—` (footnote: no IP in inventory) |
+| Host in inventory but missing from tool result list | `no` | `—` (treat as not queried / failed) |
+
+### Hard requirements
+
+1. **Row count** for each report table = **number of hosts in scope** from
+   inventory (or from the user’s explicit host list), **not** the number of
+   successful SNMP replies.
+2. **Never drop** a host because SNMP failed.
+3. **Never** write only “successful hosts” or filter `ok: true` before rendering.
+4. Sort by group then host; failed rows stay in place in that sort order.
+5. Optional short footnote block listing `IP: error` for `ok: false` rows —
+   still keep the full table.
+
+### Example inventory table with mixed reachability
+
+```markdown
+## SNMP Inventory Report
+
+| Host | IP | Group | SNMP Reachable | OS Version |
+|------|-----|-------|----------------|------------|
+| lab1-cby-01 | 172.31.1.101 | lab1_cby | yes | 24.04 |
+| lab1-cby-99 | 172.31.1.199 | lab1_cby | no | — |
+| lab1-ghost | — | lab1_cby | no | — |
+```
+
+### Example health table with mixed reachability
+
+```markdown
+## Host Health Report
+
+| Host | IP | SNMP Reachable | Uptime | Load (1/5/15) | Mem Avail / Total | Reboot Required |
+|------|----|----------------|--------|---------------|-------------------|-----------------|
+| lab1-cby-01 | 172.31.1.101 | yes | 1 day(s), 07:33:50 | 1.0 / 1.2 / 1.1 | 108.0 / 157.2 GB | No |
+| lab1-cby-99 | 172.31.1.199 | no | — | — | — | — |
+```
+
+snmp-mcp already returns **one result object per requested host** (`ok: false` +
+`error` on failure). Use that list as a map; do not omit map misses.
+
+---
+
 ## SNMP Inventory Report (`snmp-inventory`)
 
 **About:** membership and identity — not ops metrics.
@@ -123,7 +185,7 @@ Prefer varbind **`display`** (e.g. `145 day(s), 21:23:05`).
 | **SNMP Reachable** | `yes` / `no` from snmp-mcp result |
 | **OS Version** | Prefer **`1.3.6.1.4.1.29941.3.2`** (`VERSION_ID`). If useful, append pretty: `24.04 (Ubuntu 24.04.1 LTS)` from `.3.3`. If both missing → fallback `sysDescr.0` kernel string only — **do not invent** 24.04 from packages |
 
-Unreachable: Reachable=`no`, OS Version=`—`.
+Unreachable: still a **full row** — Reachable=`no`, OS Version=`—` (see § Complete host set).
 
 ### OID batch (`snmp-inventory`)
 
@@ -168,7 +230,7 @@ oids = [
 | **Mem Avail / Total** | `memAvailReal.0` / `memTotalReal.0` → **always report in GB** (see unit rules); **N/A** if missing |
 | **Reboot Required** | `1.3.6.1.4.1.29941.3.1`: **No** / **Yes** / **N/A** |
 
-Unreachable: Reachable=`no`, metric columns `—`.
+Unreachable: still a **full row** — Reachable=`no`, metric columns `—` (see § Complete host set).
 
 ### Memory units (always GB in reports)
 
@@ -235,6 +297,7 @@ Note: load/memory need **UCD-SNMP** (typical Linux snmpd). Network gear (e.g. Mi
 - Inventing Ubuntu 24.04 from thin air on inventory OS Version.
 - Walking IF-MIB for either primary report.
 - **N tool calls for N OIDs** or **N hosts** when one multi-host multi-OID `snmp_get` would do.
+- **Omitting unreachable hosts** from inventory/health tables (only showing successes).
 
 ---
 
