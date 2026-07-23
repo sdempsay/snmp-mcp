@@ -57,3 +57,20 @@ def test_multi_host_partial() -> None:
     )
     assert results[0]["ok"] is True
     assert results[1]["ok"] is False
+
+
+def test_multi_host_preserves_order() -> None:
+    table = parse_communities(
+        {
+            "communities": [
+                {"network": "127.0.0.0/8", "community": "ro"},
+                {"network": "10.0.0.0/8", "community": "ro"},
+            ]
+        }
+    )
+    service = SnmpService(communities=table, host_map={}, client=FakeClient())  # type: ignore[arg-type]
+    hosts = [f"127.0.0.{i}" for i in range(1, 9)] + ["10.0.0.1"]
+    results = service.snmp_get(hosts=hosts, oids="1.3.6.1.2.1.1.1.0")
+    assert len(results) == len(hosts)
+    # FakeClient sets host=display from resolve_target (IP when no map)
+    assert [r["host"] for r in results] == hosts

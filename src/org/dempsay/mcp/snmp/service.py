@@ -2,13 +2,17 @@
 
 from __future__ import annotations
 
+from concurrent.futures import ThreadPoolExecutor, as_completed
 from pathlib import Path
-from typing import Any
+from typing import Any, Callable
 
 from org.dempsay.mcp.snmp.communities import CommunityTable
 from org.dempsay.mcp.snmp.hosts import resolve_target
 from org.dempsay.mcp.snmp.snmp_client import SnmpClient
 from org.dempsay.mcp.snmp.snmp_types import SnmpHostResult
+
+# Cap concurrent host probes (each may spawn netsnmp subprocess).
+_MAX_WORKERS = 32
 
 
 class SnmpService:
@@ -33,10 +37,10 @@ class SnmpService:
     ) -> list[dict[str, Any]]:
         host_list = _as_list(hosts)
         oid_list = _as_list(oids)
-        results: list[dict[str, Any]] = []
-        for host in host_list:
-            results.append(self._one_get(host, oid_list, port))
-        return results
+        return _map_hosts_parallel(
+            host_list,
+            lambda host: self._one_get(host, oid_list, port),
+        )
 
     def snmp_walk(
         self,
@@ -46,10 +50,10 @@ class SnmpService:
         max_results: int | None = None,
     ) -> list[dict[str, Any]]:
         host_list = _as_list(hosts)
-        results: list[dict[str, Any]] = []
-        for host in host_list:
-            results.append(self._one_walk(host, oid, port, max_results))
-        return results
+        return _map_hosts_parallel(
+            host_list,
+            lambda host: self._one_walk(host, oid, port, max_results),
+        )
 
     def _one_get(self, host: str, oids: list[str], port: int) -> dict[str, Any]:
         try:
@@ -93,6 +97,35 @@ def _as_list(value: str | list[str]) -> list[str]:
     if isinstance(value, str):
         return [value]
     return list(value)
+
+
+def _map_hosts_parallel(
+    host_list: list[str],
+    fn: Callable[[str], dict[str, Any]],
+) -> list[dict[str, Any]]:
+    """Run per-host work concurrently; return results in the same order as host_list."""
+    if not host_list:
+        return []
+    if len(host_list) == 1:
+        return [fn(host_list[0])]
+
+    workers = min(_MAX_WORKERS, len(host_list))
+    results: list[dict[str, Any] | None] = [None] * len(host_list)
+    with ThreadPoolExecutor(max_workers=workers) as pool:
+        future_map = {pool.submit(fn, host): idx for idx, host in enumerate(host_list)}
+        for future in as_completed(future_map):
+            idx = future_map[future]
+            try:
+                results[idx] = future.result()
+            except Exception as exc:  # noqa: BLE001 — surface as host error, keep batch going
+                host = host_list[idx]
+                results[idx] = {
+                    "host": host,
+                    "ok": False,
+                    "error": f"probe failed: {exc}",
+                }
+    return [r if r is not None else {"host": host_list[i], "ok": False, "error": "no result"}
+            for i, r in enumerate(results)]
 
 
 def _result_dict(result: SnmpHostResult) -> dict[str, Any]:
