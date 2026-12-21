@@ -157,6 +157,8 @@ This writes `communities.yaml`, `hosts.yaml`, the two MCP config snippets, and `
 
 ### Step 4 — Set permissions
 
+> Note: `--init-config` already writes `communities.yaml` with mode 600, so this `chmod` is only needed for hand-copied files.
+
 ```bash
 chmod 600 ~/.config/snmp-mcp/communities.yaml
 ls -la ~/.config/snmp-mcp/communities.yaml

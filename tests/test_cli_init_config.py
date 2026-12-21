@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+import os
+import stat
 from importlib import resources
 from pathlib import Path
 
@@ -95,3 +97,24 @@ def test_init_config_force_overwrites(tmp_path: Path, monkeypatch, capsys) -> No
     assert communities.read_bytes() == _template_bytes("communities.yaml.example")
     assert f"written: {communities}" in out
     assert "skipped" not in out
+
+
+def _mode(path: Path) -> int:
+    return stat.S_IMODE(os.stat(path).st_mode)
+
+
+def test_init_config_communities_yaml_mode_600(
+    tmp_path: Path, monkeypatch
+) -> None:
+    monkeypatch.setenv("XDG_CONFIG_HOME", str(tmp_path / "xdg"))
+    config_dir = tmp_path / "xdg" / "snmp-mcp"
+    communities = config_dir / "communities.yaml"
+
+    main(["--init-config"])
+    assert _mode(communities) == 0o600
+
+    # A --force rewrite (from a pre-existing permissive file) must also be 600.
+    os.chmod(communities, 0o644)
+    communities.write_text("custom: true\n", encoding="utf-8")
+    main(["--init-config", "--force"])
+    assert _mode(communities) == 0o600
