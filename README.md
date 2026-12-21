@@ -6,6 +6,8 @@ Product requirements: [PRD.md](PRD.md).
 
 ---
 
+> **Agent-executable install:** see [AGENT_INSTALL.md](AGENT_INSTALL.md).
+
 ## Requirements (every machine)
 
 | Need | Notes |
