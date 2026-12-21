@@ -1,0 +1,7 @@
+# Copy to ~/.config/snmp-mcp/communities.yaml and edit.
+# chmod 600 recommended (contains community secrets).
+communities:
+  - network: 172.23.7.0/24
+    community: mcp
+  - network: 192.168.1.0/24
+    community: readonly

@@ -19,3 +19,4 @@
 | T14 | Release version 1.0.0 | complete |
 | T15 | Branch `feature/pysnmp`: try pure-Python SNMP (pysnmp) instead of net-snmp CLI wrap | complete |
 | T16 | pysnmp private/custom MIB compile polish (pysmi edge cases) | pending |
+| T17 | Clone-free install: bundle templates + `--init-config` CLI flag | complete |
