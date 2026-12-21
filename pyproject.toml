@@ -45,7 +45,7 @@ Documentation = "https://github.com/sdempsay/snmp-mcp"
 where = ["src"]
 
 [tool.setuptools.package-data]
-"org.dempsay.mcp.snmp" = ["mibs/*", "mibs/**/*"]
+"org.dempsay.mcp.snmp" = ["mibs/*", "mibs/**/*", "templates/**"]
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]

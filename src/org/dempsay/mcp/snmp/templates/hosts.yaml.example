@@ -1,0 +1,4 @@
+# Optional. Copy to ~/.config/snmp-mcp/hosts.yaml
+hosts:
+  tibit: 172.23.7.1
+  gateway: 192.168.1.1

@@ -5,7 +5,16 @@ from __future__ import annotations
 import argparse
 import os
 import sys
+from importlib import resources
 from pathlib import Path
+
+_TEMPLATE_FILES = (
+    ("communities.yaml.example", "communities.yaml"),
+    ("hosts.yaml.example", "hosts.yaml"),
+    ("claude_desktop_config.snippet.json", "claude_desktop_config.snippet.json"),
+    ("opencode.mcp.snippet.json", "opencode.mcp.snippet.json"),
+    ("agents/network-discovery.md", "agents/network-discovery.md"),
+)
 
 
 def _env_path(name: str) -> Path | None:
@@ -85,12 +94,46 @@ def build_parser() -> argparse.ArgumentParser:
             "(or SNMP_MCP_BACKEND)"
         ),
     )
+    parser.add_argument(
+        "--init-config",
+        action="store_true",
+        help="Write bundled example config templates into the config directory and exit",
+    )
+    parser.add_argument(
+        "--force",
+        action="store_true",
+        help="With --init-config, overwrite existing files",
+    )
     return parser
+
+
+def _config_dir() -> Path:
+    xdg = _env_path("XDG_CONFIG_HOME")
+    base = xdg if xdg is not None else Path.home() / ".config"
+    return base / "snmp-mcp"
+
+
+def _init_config(force: bool) -> None:
+    config_dir = _config_dir()
+    templates = resources.files("org.dempsay.mcp.snmp").joinpath("templates")
+    for source_name, dest_name in _TEMPLATE_FILES:
+        dest = config_dir / dest_name
+        if dest.exists() and not force:
+            print(f"skipped (already exists): {dest}")
+            continue
+        dest.parent.mkdir(parents=True, exist_ok=True)
+        content = templates.joinpath(*source_name.split("/")).read_text(encoding="utf-8")
+        dest.write_text(content, encoding="utf-8")
+        print(f"written: {dest}")
 
 
 def main(argv: list[str] | None = None) -> None:
     parser = build_parser()
     args = parser.parse_args(argv)
+
+    if args.init_config:
+        _init_config(force=args.force)
+        return
 
     if args.communities is None:
         parser.error("--communities is required (or set SNMP_MCP_COMMUNITIES)")

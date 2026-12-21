@@ -14,7 +14,9 @@ python3 --version
 # Must print 3.11, 3.12, or 3.13 — anything older will fail at install time.
 ```
 
-### 1.2 git
+### 1.2 git — source builds only
+
+Only needed if you are building from source. A PyPI or wheel install requires no clone.
 
 ```bash
 git --version
@@ -56,9 +58,9 @@ which snmpget || echo "Not installed — OK if using the default pysnmp backend.
 
 ### Step 1 — Install (choose one method, in preference order)
 
-**Method A — PyPI (preferred)**
+**Method A — PyPI (primary path — no clone needed)**
 
-> PyPI install works once v1.1.0 is published.
+> Use this unless you specifically need a source build. PyPI install works once v1.1.0 is published.
 
 ```bash
 pipx install snmp-mcp
@@ -102,7 +104,7 @@ source .venv/bin/activate        # Windows: .venv\Scripts\activate
 pip install .
 ```
 
-> Methods D–F require a clone; if you installed via Methods A–C, skip the `git clone` / `cd` steps and continue to Step 2. Sections 3 onward assume only the `snmp-mcp` command on `PATH`, not a clone.
+> A clone is only needed for source builds (Methods D–F). If you installed via Methods A–C (including the primary PyPI path), skip the `git clone` / `cd` steps and continue to Step 2. Sections 3 onward assume only the `snmp-mcp` command on `PATH`, not a clone.
 
 ### Step 3 — Verify and record the absolute path
 
@@ -145,12 +147,13 @@ cp ~/.config/snmp-mcp/communities.yaml ~/.config/snmp-mcp/communities.yaml.bak
 # Ask the user before overwriting — do not silently replace an existing config.
 ```
 
-### Step 3 — Copy example templates (from the cloned repo directory)
+### Step 3 — Write config templates
 
 ```bash
-cp examples/communities.yaml.example ~/.config/snmp-mcp/communities.yaml
-cp examples/hosts.yaml.example ~/.config/snmp-mcp/hosts.yaml   # optional
+snmp-mcp --init-config
 ```
+
+This writes `communities.yaml`, `hosts.yaml`, the two MCP config snippets, and `agents/network-discovery.md` into `$XDG_CONFIG_HOME/snmp-mcp` (or `~/.config/snmp-mcp` when `XDG_CONFIG_HOME` is not set). Existing files are skipped; add `--force` to overwrite them.
 
 ### Step 4 — Set permissions
 
@@ -343,22 +346,40 @@ Add `/opt/homebrew/bin` to the `PATH` entry if you are on macOS and net-snmp liv
 
 ### 5b — Install the network-discovery agent (optional)
 
-The repo ships `agents/network-discovery.md`: an OpenCode agent that combines Ansible inventory with snmp-mcp for SNMP inventory and host-health reports.
+The package ships `agents/network-discovery.md`: an OpenCode agent that combines Ansible inventory with snmp-mcp for SNMP inventory and host-health reports.
 
 **The snmp-mcp MCP server (step 5a) must be registered before this agent is used.**
+
+`snmp-mcp --init-config` writes the bundled copy to `~/.config/snmp-mcp/agents/network-discovery.md` (or `$XDG_CONFIG_HOME/snmp-mcp/agents/network-discovery.md`).
 
 **Global install** (available in all OpenCode sessions):
 
 ```bash
 mkdir -p ~/.config/opencode/agent
-cp agents/network-discovery.md ~/.config/opencode/agent/network-discovery.md
+cp ~/.config/snmp-mcp/agents/network-discovery.md ~/.config/opencode/agent/network-discovery.md
+```
+
+Fallback (download the raw file directly):
+
+```bash
+mkdir -p ~/.config/opencode/agent
+curl -fsSL https://raw.githubusercontent.com/sdempsay/snmp-mcp/master/agents/network-discovery.md \
+  -o ~/.config/opencode/agent/network-discovery.md
 ```
 
 **Project-scoped install** (only available inside this project):
 
 ```bash
 mkdir -p .opencode/agent
-cp agents/network-discovery.md .opencode/agent/network-discovery.md
+cp ~/.config/snmp-mcp/agents/network-discovery.md .opencode/agent/network-discovery.md
+```
+
+Fallback for project scope:
+
+```bash
+mkdir -p .opencode/agent
+curl -fsSL https://raw.githubusercontent.com/sdempsay/snmp-mcp/master/agents/network-discovery.md \
+  -o .opencode/agent/network-discovery.md
 ```
 
 > **Agent note:** The agent's frontmatter specifies `model: ollama/qwen3-coder-next-256k`. If that model is not available, edit the `model:` line in the installed copy to a model you have configured — for example `anthropic/claude-opus-4-5` or `openai/gpt-4o`.
@@ -370,7 +391,8 @@ cp agents/network-discovery.md .opencode/agent/network-discovery.md
 Work through this list in order. Do not advance past a failing item.
 
 - [ ] `python3 --version` reports 3.11, 3.12, or 3.13
-- [ ] Repository cloned from `https://github.com/sdempsay/snmp-mcp.git`
+- [ ] Installed via PyPI or a release wheel (a clone is only needed for source builds)
+- [ ] `snmp-mcp --init-config` has written `~/.config/snmp-mcp/agents/network-discovery.md` (for step 5b)
 - [ ] `snmp-mcp --help` succeeds; absolute path recorded (e.g. `/home/YOU/.local/bin/snmp-mcp`)
 - [ ] `~/.config/snmp-mcp/communities.yaml` exists, contains **real** CIDR/community values (not example placeholders), is mode `600`
 - [ ] Smoke-test passes: `snmp-mcp --communities ~/.config/snmp-mcp/communities.yaml` hangs silently
