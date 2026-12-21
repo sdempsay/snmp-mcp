@@ -124,6 +124,8 @@ def _init_config(force: bool) -> None:
         dest.parent.mkdir(parents=True, exist_ok=True)
         content = templates.joinpath(*source_name.split("/")).read_text(encoding="utf-8")
         dest.write_text(content, encoding="utf-8")
+        if dest_name == "communities.yaml":
+            os.chmod(dest, 0o600)
         print(f"written: {dest}")
 
 
