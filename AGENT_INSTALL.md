@@ -1,6 +1,6 @@
 # AGENT_INSTALL — snmp-mcp
 
-Step-by-step, agent-executable install guide for **snmp-mcp** (version 1.1.0.dev0+).
+Step-by-step, agent-executable install guide for **snmp-mcp** (version 1.1.0).
 Run every step in order. Each section ends with a concrete verification command.
 
 ---
@@ -54,34 +54,55 @@ which snmpget || echo "Not installed — OK if using the default pysnmp backend.
 
 ## 2. Install
 
-### Step 1 — Clone the repository
+### Step 1 — Install (choose one method, in preference order)
+
+**Method A — PyPI (preferred)**
+
+> PyPI install works once v1.1.0 is published.
+
+```bash
+pipx install snmp-mcp
+```
+
+**Method B — GitHub Release wheel**
+
+```bash
+pipx install https://github.com/sdempsay/snmp-mcp/releases/download/v1.1.0/snmp_mcp-1.1.0-py3-none-any.whl
+```
+
+**Method C — Git**
+
+```bash
+pipx install git+https://github.com/sdempsay/snmp-mcp.git
+```
+
+**Method D — Clone + pipx (recommended if building from source)**
 
 ```bash
 git clone https://github.com/sdempsay/snmp-mcp.git
 cd snmp-mcp
-```
-
-### Step 2 — Install (choose one method)
-
-**Method A — pipx (recommended: isolated, global `snmp-mcp` command)**
-
-```bash
 pipx install .
 ```
 
-**Method B — uv**
+**Method E — Clone + uv**
 
 ```bash
+git clone https://github.com/sdempsay/snmp-mcp.git
+cd snmp-mcp
 uv tool install .
 ```
 
-**Method C — venv fallback**
+**Method F — Clone + venv fallback**
 
 ```bash
+git clone https://github.com/sdempsay/snmp-mcp.git
+cd snmp-mcp
 python3 -m venv .venv
 source .venv/bin/activate        # Windows: .venv\Scripts\activate
 pip install .
 ```
+
+> Methods D–F require a clone; if you installed via Methods A–C, skip the `git clone` / `cd` steps and continue to Step 2. Sections 3 onward assume only the `snmp-mcp` command on `PATH`, not a clone.
 
 ### Step 3 — Verify and record the absolute path
 

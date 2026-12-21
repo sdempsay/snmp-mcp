@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "snmp-mcp"
-version = "1.1.0.dev0"
+version = "1.1.0"
 description = "Local stdio MCP server for SNMPv2c get/walk with CIDR community config"
 readme = "README.md"
 requires-python = ">=3.11"
@@ -38,8 +38,8 @@ dev = [
 snmp-mcp = "org.dempsay.mcp.snmp.cli:main"
 
 [project.urls]
-Homepage = "https://gitlab.com/dempsay.org/snmp-mcp"
-Documentation = "https://gitlab.com/dempsay.org/snmp-mcp/-/blob/master/README.md"
+Homepage = "https://github.com/sdempsay/snmp-mcp"
+Documentation = "https://github.com/sdempsay/snmp-mcp"
 
 [tool.setuptools.packages.find]
 where = ["src"]
