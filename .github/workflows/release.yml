@@ -29,6 +29,24 @@ jobs:
       - name: Run tests
         run: python -m pytest
 
+      - name: Set version from tag
+        run: |
+          python - <<'PY'
+          import os
+          import pathlib
+          version = os.environ["GITHUB_REF_NAME"][1:]
+          path = pathlib.Path("pyproject.toml")
+          text = path.read_text()
+          lines = text.splitlines(keepends=True)
+          for i, line in enumerate(lines):
+              if line.startswith("version ="):
+                  lines[i] = f'version = "{version}"\n'
+                  break
+          else:
+              raise SystemExit("version line not found in pyproject.toml")
+          path.write_text("".join(lines))
+          PY
+
       - name: Build sdist and wheel
         run: python -m build
 
